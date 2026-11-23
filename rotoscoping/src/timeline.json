@@ -1,0 +1,640 @@
+[
+ {
+  "i": 0,
+  "s": 0.22,
+  "e": 2.343,
+  "say": "This crystal belongs behind the rock.",
+  "caps": [
+   {
+    "s": 0.22,
+    "e": 2.343,
+    "text": "This crystal belongs behind the rock.",
+    "hold": 2.56
+   }
+  ]
+ },
+ {
+  "i": 1,
+  "s": 2.6,
+  "e": 4.663,
+  "say": "Instead, it's pasted right over it.",
+  "caps": [
+   {
+    "s": 2.6,
+    "e": 4.663,
+    "text": "Instead, it's pasted right over it.",
+    "hold": 4.96
+   }
+  ]
+ },
+ {
+  "i": 2,
+  "s": 5.0,
+  "e": 6.234,
+  "say": "Now it sits behind.",
+  "caps": [
+   {
+    "s": 5.0,
+    "e": 6.234,
+    "text": "Now it sits behind.",
+    "hold": 6.46
+   }
+  ]
+ },
+ {
+  "i": 3,
+  "s": 6.5,
+  "e": 8.193,
+  "say": "Same shot. Same crystal.",
+  "caps": [
+   {
+    "s": 6.5,
+    "e": 8.193,
+    "text": "Same shot. Same crystal.",
+    "hold": 8.543
+   }
+  ]
+ },
+ {
+  "i": 4,
+  "s": 8.6,
+  "e": 11.087,
+  "say": "The difference: someone traced the rock, by hand.",
+  "caps": [
+   {
+    "s": 8.6,
+    "e": 11.087,
+    "text": "The difference: someone traced the rock, by hand.",
+    "hold": 11.437
+   }
+  ]
+ },
+ {
+  "i": 5,
+  "s": 12.6,
+  "e": 14.13,
+  "say": "One shape. Every frame.",
+  "caps": [
+   {
+    "s": 12.6,
+    "e": 14.13,
+    "text": "One shape. Every frame.",
+    "hold": 14.48
+   }
+  ]
+ },
+ {
+  "i": 6,
+  "s": 14.9,
+  "e": 16.194,
+  "say": "This is rotoscoping.",
+  "caps": [
+   {
+    "s": 14.9,
+    "e": 16.194,
+    "text": "This is rotoscoping.",
+    "hold": 16.544
+   }
+  ]
+ },
+ {
+  "i": 7,
+  "s": 18.5,
+  "e": 19.473,
+  "say": "First, the shape.",
+  "caps": [
+   {
+    "s": 18.5,
+    "e": 19.473,
+    "text": "First, the shape.",
+    "hold": 19.823
+   }
+  ]
+ },
+ {
+  "i": 8,
+  "s": 20.2,
+  "e": 22.56,
+  "say": "The artist clicks points around the edge of the rock...",
+  "caps": [
+   {
+    "s": 20.2,
+    "e": 21.249,
+    "text": "The artist clicks points",
+    "hold": 21.209
+   },
+   {
+    "s": 21.249,
+    "e": 22.56,
+    "text": "around the edge of the rock...",
+    "hold": 22.91
+   }
+  ]
+ },
+ {
+  "i": 9,
+  "s": 25.0,
+  "e": 27.266,
+  "say": "and the software joins them with smooth curves.",
+  "caps": [
+   {
+    "s": 25.0,
+    "e": 26.33,
+    "text": "and the software joins them",
+    "hold": 26.29
+   },
+   {
+    "s": 26.33,
+    "e": 27.266,
+    "text": "with smooth curves.",
+    "hold": 27.616
+   }
+  ]
+ },
+ {
+  "i": 10,
+  "s": 30.3,
+  "e": 33.779,
+  "say": "Fewer points, placed well, stay smooth and easy to animate.",
+  "caps": [
+   {
+    "s": 30.3,
+    "e": 31.795,
+    "text": "Fewer points, placed well,",
+    "hold": 31.755
+   },
+   {
+    "s": 31.795,
+    "e": 33.779,
+    "text": "stay smooth and easy to animate.",
+    "hold": 34.129
+   }
+  ]
+ },
+ {
+  "i": 11,
+  "s": 38.6,
+  "e": 40.934,
+  "say": "But the rock moves, so the shape must follow.",
+  "caps": [
+   {
+    "s": 38.6,
+    "e": 39.6,
+    "text": "But the rock moves,",
+    "hold": 39.56
+   },
+   {
+    "s": 39.6,
+    "e": 40.934,
+    "text": "so the shape must follow.",
+    "hold": 41.284
+   }
+  ]
+ },
+ {
+  "i": 12,
+  "s": 42.8,
+  "e": 45.268,
+  "say": "The artist sets a keyframe every few frames...",
+  "caps": [
+   {
+    "s": 42.8,
+    "e": 43.89,
+    "text": "The artist sets a keyframe",
+    "hold": 43.85
+   },
+   {
+    "s": 43.89,
+    "e": 45.268,
+    "text": "every few frames...",
+    "hold": 45.618
+   }
+  ]
+ },
+ {
+  "i": 13,
+  "s": 46.6,
+  "e": 48.77,
+  "say": "and the software fills in the frames between.",
+  "caps": [
+   {
+    "s": 46.6,
+    "e": 47.335,
+    "text": "and the software fills in",
+    "hold": 47.295
+   },
+   {
+    "s": 47.335,
+    "e": 48.77,
+    "text": "the frames between.",
+    "hold": 49.12
+   }
+  ]
+ },
+ {
+  "i": 14,
+  "s": 50.5,
+  "e": 53.529,
+  "say": "Where the in-between slips off, the artist adds another key.",
+  "caps": [
+   {
+    "s": 50.5,
+    "e": 51.895,
+    "text": "Where the in-between slips off,",
+    "hold": 51.855
+   },
+   {
+    "s": 51.895,
+    "e": 53.529,
+    "text": "the artist adds another key.",
+    "hold": 53.879
+   }
+  ]
+ },
+ {
+  "i": 15,
+  "s": 58.6,
+  "e": 60.741,
+  "say": "Better: let a tracker do the heavy lifting.",
+  "caps": [
+   {
+    "s": 58.6,
+    "e": 59.671,
+    "text": "Better: let a tracker",
+    "hold": 59.631
+   },
+   {
+    "s": 59.671,
+    "e": 60.741,
+    "text": "do the heavy lifting.",
+    "hold": 61.091
+   }
+  ]
+ },
+ {
+  "i": 16,
+  "s": 62.4,
+  "e": 64.087,
+  "say": "Track one detail on the rock...",
+  "caps": [
+   {
+    "s": 62.4,
+    "e": 64.087,
+    "text": "Track one detail on the rock...",
+    "hold": 64.437
+   }
+  ]
+ },
+ {
+  "i": 17,
+  "s": 65.2,
+  "e": 67.697,
+  "say": "link the shape to it, and the shape rides along.",
+  "caps": [
+   {
+    "s": 65.2,
+    "e": 66.29,
+    "text": "link the shape to it,",
+    "hold": 66.25
+   },
+   {
+    "s": 66.29,
+    "e": 67.697,
+    "text": "and the shape rides along.",
+    "hold": 68.047
+   }
+  ]
+ },
+ {
+  "i": 18,
+  "s": 69.6,
+  "e": 71.083,
+  "say": "A few keys fix the rest.",
+  "caps": [
+   {
+    "s": 69.6,
+    "e": 71.083,
+    "text": "A few keys fix the rest.",
+    "hold": 71.433
+   }
+  ]
+ },
+ {
+  "i": 19,
+  "s": 74.5,
+  "e": 76.552,
+  "say": "Real edges are never razor sharp.",
+  "caps": [
+   {
+    "s": 74.5,
+    "e": 76.552,
+    "text": "Real edges are never razor sharp.",
+    "hold": 76.902
+   }
+  ]
+ },
+ {
+  "i": 20,
+  "s": 77.4,
+  "e": 79.051,
+  "say": "When things move fast, they blur.",
+  "caps": [
+   {
+    "s": 77.4,
+    "e": 79.051,
+    "text": "When things move fast, they blur.",
+    "hold": 79.401
+   }
+  ]
+ },
+ {
+  "i": 21,
+  "s": 80.4,
+  "e": 82.857,
+  "say": "A hard-edged shape cuts a line through that blur.",
+  "caps": [
+   {
+    "s": 80.4,
+    "e": 81.4,
+    "text": "A hard-edged shape",
+    "hold": 81.36
+   },
+   {
+    "s": 81.4,
+    "e": 82.857,
+    "text": "cuts a line through that blur.",
+    "hold": 83.207
+   }
+  ]
+ },
+ {
+  "i": 22,
+  "s": 85.3,
+  "e": 87.651,
+  "say": "So the shape gets a feather: a soft falloff.",
+  "caps": [
+   {
+    "s": 85.3,
+    "e": 86.58,
+    "text": "So the shape gets a feather:",
+    "hold": 86.54
+   },
+   {
+    "s": 86.58,
+    "e": 87.651,
+    "text": "a soft falloff.",
+    "hold": 88.001
+   }
+  ]
+ },
+ {
+  "i": 23,
+  "s": 89.4,
+  "e": 90.833,
+  "say": "Soft where the plate is soft.",
+  "caps": [
+   {
+    "s": 89.4,
+    "e": 90.833,
+    "text": "Soft where the plate is soft.",
+    "hold": 91.183
+   }
+  ]
+ },
+ {
+  "i": 24,
+  "s": 94.5,
+  "e": 96.023,
+  "say": "All those shapes become a matte.",
+  "caps": [
+   {
+    "s": 94.5,
+    "e": 96.023,
+    "text": "All those shapes become a matte.",
+    "hold": 96.373
+   }
+  ]
+ },
+ {
+  "i": 25,
+  "s": 97.4,
+  "e": 98.613,
+  "say": "White where the rock is.",
+  "caps": [
+   {
+    "s": 97.4,
+    "e": 98.613,
+    "text": "White where the rock is.",
+    "hold": 98.963
+   }
+  ]
+ },
+ {
+  "i": 26,
+  "s": 99.6,
+  "e": 100.684,
+  "say": "Black everywhere else.",
+  "caps": [
+   {
+    "s": 99.6,
+    "e": 100.684,
+    "text": "Black everywhere else.",
+    "hold": 101.034
+   }
+  ]
+ },
+ {
+  "i": 27,
+  "s": 101.6,
+  "e": 103.112,
+  "say": "Grey along the soft edges.",
+  "caps": [
+   {
+    "s": 101.6,
+    "e": 103.112,
+    "text": "Grey along the soft edges.",
+    "hold": 103.462
+   }
+  ]
+ },
+ {
+  "i": 28,
+  "s": 104.4,
+  "e": 105.994,
+  "say": "Every frame gets its own matte.",
+  "caps": [
+   {
+    "s": 104.4,
+    "e": 105.994,
+    "text": "Every frame gets its own matte.",
+    "hold": 106.344
+   }
+  ]
+ },
+ {
+  "i": 29,
+  "s": 110.5,
+  "e": 111.679,
+  "say": "Now, the composite.",
+  "caps": [
+   {
+    "s": 110.5,
+    "e": 111.679,
+    "text": "Now the composite.",
+    "hold": 112.029
+   }
+  ]
+ },
+ {
+  "i": 30,
+  "s": 112.3,
+  "e": 114.219,
+  "say": "Render the crystal on top of the plate...",
+  "caps": [
+   {
+    "s": 112.3,
+    "e": 114.219,
+    "text": "Render the crystal on top of the plate...",
+    "hold": 114.569
+   }
+  ]
+ },
+ {
+  "i": 31,
+  "s": 115.8,
+  "e": 117.051,
+  "say": "then cut it with the matte.",
+  "caps": [
+   {
+    "s": 115.8,
+    "e": 117.051,
+    "text": "then cut it with the matte.",
+    "hold": 117.401
+   }
+  ]
+ },
+ {
+  "i": 32,
+  "s": 118.6,
+  "e": 119.974,
+  "say": "The rock is back in front.",
+  "caps": [
+   {
+    "s": 118.6,
+    "e": 119.974,
+    "text": "The rock is back in front.",
+    "hold": 120.324
+   }
+  ]
+ },
+ {
+  "i": 33,
+  "s": 128.5,
+  "e": 130.203,
+  "say": "Then the artist checks every frame.",
+  "caps": [
+   {
+    "s": 128.5,
+    "e": 130.203,
+    "text": "Then the artist checks every frame.",
+    "hold": 130.553
+   }
+  ]
+ },
+ {
+  "i": 34,
+  "s": 131.6,
+  "e": 132.992,
+  "say": "Flip the matte on and off...",
+  "caps": [
+   {
+    "s": 131.6,
+    "e": 132.992,
+    "text": "Flip the matte on and off...",
+    "hold": 133.342
+   }
+  ]
+ },
+ {
+  "i": 35,
+  "s": 134.4,
+  "e": 135.595,
+  "say": "step through the motion...",
+  "caps": [
+   {
+    "s": 134.4,
+    "e": 135.595,
+    "text": "step through the motion...",
+    "hold": 135.945
+   }
+  ]
+ },
+ {
+  "i": 36,
+  "s": 136.8,
+  "e": 139.112,
+  "say": "One wobbly edge, and the eye catches it.",
+  "caps": [
+   {
+    "s": 136.8,
+    "e": 137.93,
+    "text": "One wobbly edge,",
+    "hold": 137.89
+   },
+   {
+    "s": 137.93,
+    "e": 139.112,
+    "text": "and the eye catches it.",
+    "hold": 139.462
+   }
+  ]
+ },
+ {
+  "i": 37,
+  "s": 141.5,
+  "e": 143.722,
+  "say": "Done right, nobody ever knows it was there.",
+  "caps": [
+   {
+    "s": 141.5,
+    "e": 142.145,
+    "text": "Done right,",
+    "hold": 142.105
+   },
+   {
+    "s": 142.145,
+    "e": 143.722,
+    "text": "nobody ever knows it was there.",
+    "hold": 144.072
+   }
+  ]
+ },
+ {
+  "i": 38,
+  "s": 146.6,
+  "e": 148.784,
+  "say": "Just a crystal, sitting behind a rock.",
+  "caps": [
+   {
+    "s": 146.6,
+    "e": 148.784,
+    "text": "Just a crystal, sitting behind a rock.",
+    "hold": 149.134
+   }
+  ]
+ },
+ {
+  "i": 39,
+  "s": 154.5,
+  "e": 156.317,
+  "say": "Next time: keying. See you there.",
+  "caps": [
+   {
+    "s": 154.5,
+    "e": 156.317,
+    "text": "Next time: keying. See you there.",
+    "hold": 156.667
+   }
+  ]
+ }
+]

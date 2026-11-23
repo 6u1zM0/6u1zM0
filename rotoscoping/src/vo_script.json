@@ -1,0 +1,295 @@
+[
+ {
+  "t": 0.2,
+  "say": "This crystal belongs behind the rock.",
+  "caps": [
+   "This crystal belongs behind the rock."
+  ]
+ },
+ {
+  "t": 2.6,
+  "say": "Instead, it's pasted right over it.",
+  "caps": [
+   "Instead, it's pasted right over it."
+  ]
+ },
+ {
+  "t": 5.0,
+  "say": "Now it sits behind.",
+  "caps": [
+   "Now it sits behind."
+  ]
+ },
+ {
+  "t": 6.5,
+  "say": "Same shot. Same crystal.",
+  "caps": [
+   "Same shot. Same crystal."
+  ]
+ },
+ {
+  "t": 8.6,
+  "say": "The difference: someone traced the rock, by hand.",
+  "caps": [
+   "The difference: someone traced the rock, by hand."
+  ]
+ },
+ {
+  "t": 12.6,
+  "say": "One shape. Every frame.",
+  "caps": [
+   "One shape. Every frame."
+  ]
+ },
+ {
+  "t": 14.9,
+  "say": "This is rotoscoping.",
+  "caps": [
+   "This is rotoscoping."
+  ]
+ },
+ {
+  "t": 18.5,
+  "say": "First, the shape.",
+  "caps": [
+   "First, the shape."
+  ]
+ },
+ {
+  "t": 20.2,
+  "say": "The artist clicks points around the edge of the rock...",
+  "caps": [
+   "The artist clicks points",
+   "around the edge of the rock..."
+  ]
+ },
+ {
+  "t": 25.0,
+  "say": "and the software joins them with smooth curves.",
+  "caps": [
+   "and the software joins them",
+   "with smooth curves."
+  ]
+ },
+ {
+  "t": 30.3,
+  "say": "Fewer points, placed well, stay smooth and easy to animate.",
+  "caps": [
+   "Fewer points, placed well,",
+   "stay smooth and easy to animate."
+  ]
+ },
+ {
+  "t": 38.6,
+  "say": "But the rock moves, so the shape must follow.",
+  "caps": [
+   "But the rock moves,",
+   "so the shape must follow."
+  ]
+ },
+ {
+  "t": 42.8,
+  "say": "The artist sets a keyframe every few frames...",
+  "caps": [
+   "The artist sets a keyframe",
+   "every few frames..."
+  ]
+ },
+ {
+  "t": 46.6,
+  "say": "and the software fills in the frames between.",
+  "caps": [
+   "and the software fills in",
+   "the frames between."
+  ]
+ },
+ {
+  "t": 50.5,
+  "say": "Where the in-between slips off, the artist adds another key.",
+  "caps": [
+   "Where the in-between slips off,",
+   "the artist adds another key."
+  ]
+ },
+ {
+  "t": 58.6,
+  "say": "Better: let a tracker do the heavy lifting.",
+  "caps": [
+   "Better: let a tracker",
+   "do the heavy lifting."
+  ]
+ },
+ {
+  "t": 62.4,
+  "say": "Track one detail on the rock...",
+  "caps": [
+   "Track one detail on the rock..."
+  ]
+ },
+ {
+  "t": 65.2,
+  "say": "link the shape to it, and the shape rides along.",
+  "caps": [
+   "link the shape to it,",
+   "and the shape rides along."
+  ]
+ },
+ {
+  "t": 69.6,
+  "say": "A few keys fix the rest.",
+  "caps": [
+   "A few keys fix the rest."
+  ]
+ },
+ {
+  "t": 74.5,
+  "say": "Real edges are never razor sharp.",
+  "caps": [
+   "Real edges are never razor sharp."
+  ]
+ },
+ {
+  "t": 77.4,
+  "say": "When things move fast, they blur.",
+  "caps": [
+   "When things move fast, they blur."
+  ]
+ },
+ {
+  "t": 80.4,
+  "say": "A hard-edged shape cuts a line through that blur.",
+  "caps": [
+   "A hard-edged shape",
+   "cuts a line through that blur."
+  ]
+ },
+ {
+  "t": 85.3,
+  "say": "So the shape gets a feather: a soft falloff.",
+  "caps": [
+   "So the shape gets a feather:",
+   "a soft falloff."
+  ]
+ },
+ {
+  "t": 89.4,
+  "say": "Soft where the plate is soft.",
+  "caps": [
+   "Soft where the plate is soft."
+  ]
+ },
+ {
+  "t": 94.5,
+  "say": "All those shapes become a matte.",
+  "caps": [
+   "All those shapes become a matte."
+  ]
+ },
+ {
+  "t": 97.4,
+  "say": "White where the rock is.",
+  "caps": [
+   "White where the rock is."
+  ]
+ },
+ {
+  "t": 99.6,
+  "say": "Black everywhere else.",
+  "caps": [
+   "Black everywhere else."
+  ]
+ },
+ {
+  "t": 101.6,
+  "say": "Grey along the soft edges.",
+  "caps": [
+   "Grey along the soft edges."
+  ]
+ },
+ {
+  "t": 104.4,
+  "say": "Every frame gets its own matte.",
+  "caps": [
+   "Every frame gets its own matte."
+  ]
+ },
+ {
+  "t": 110.5,
+  "say": "Now, the composite.",
+  "caps": [
+   "Now the composite."
+  ]
+ },
+ {
+  "t": 112.3,
+  "say": "Render the crystal on top of the plate...",
+  "caps": [
+   "Render the crystal on top of the plate..."
+  ]
+ },
+ {
+  "t": 115.8,
+  "say": "then cut it with the matte.",
+  "caps": [
+   "then cut it with the matte."
+  ]
+ },
+ {
+  "t": 118.6,
+  "say": "The rock is back in front.",
+  "caps": [
+   "The rock is back in front."
+  ]
+ },
+ {
+  "t": 128.5,
+  "say": "Then the artist checks every frame.",
+  "caps": [
+   "Then the artist checks every frame."
+  ]
+ },
+ {
+  "t": 131.6,
+  "say": "Flip the matte on and off...",
+  "caps": [
+   "Flip the matte on and off..."
+  ]
+ },
+ {
+  "t": 134.4,
+  "say": "step through the motion...",
+  "caps": [
+   "step through the motion..."
+  ]
+ },
+ {
+  "t": 136.8,
+  "say": "One wobbly edge, and the eye catches it.",
+  "caps": [
+   "One wobbly edge,",
+   "and the eye catches it."
+  ]
+ },
+ {
+  "t": 141.5,
+  "say": "Done right, nobody ever knows it was there.",
+  "caps": [
+   "Done right,",
+   "nobody ever knows it was there."
+  ]
+ },
+ {
+  "t": 146.6,
+  "say": "Just a crystal, sitting behind a rock.",
+  "caps": [
+   "Just a crystal, sitting behind a rock."
+  ]
+ },
+ {
+  "t": 154.5,
+  "say": "Next time: keying. See you there.",
+  "caps": [
+   "Next time: keying. See you there."
+  ]
+ }
+]
