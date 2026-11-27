@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "fetch:textures": "node scripts/fetch-textures.mjs",
     "fetch:satellites": "node scripts/fetch-satellites.mjs",
-    "fetch:all": "node scripts/fetch-textures.mjs && node scripts/fetch-satellites.mjs"
+    "fetch:all": "node scripts/fetch-textures.mjs && node scripts/refresh-data.mjs --force",
+    "fetch:data": "node scripts/refresh-data.mjs",
+    "data:watch": "node scripts/refresh-data.mjs --watch",
+    "viewer": "node scripts/add-viewer.mjs"
   },
   "dependencies": {
     "satellite.js": "^6.0.2",
@@ -17,6 +20,7 @@
     "tone": "^15.0.4"
   },
   "devDependencies": {
+    "all-the-cities": "^3.1.0",
     "vite": "^6.0.0"
   }
 }

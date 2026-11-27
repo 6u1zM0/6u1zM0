@@ -37,10 +37,105 @@ export const SOURCES = {
     pageReloadHours: 1,
     credit: 'Wind: ECMWF open data (CC BY 4.0)',
   },
+
+  // ── Live feeds. All are fetched by the Node refresher (scripts/refresh-data.mjs,
+  // also run automatically by `npm run dev` / `npm run preview`) into
+  // public/data/, and the page only ever reads those local files.
+  quakes: {
+    url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson',
+    localFile: 'public/data/quakes.json',
+    publicPath: 'data/quakes.json',
+    refreshMinutes: 5,
+    credit: 'Earthquakes: USGS',
+  },
+  naturalEvents: {
+    url: 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30',
+    localFile: 'public/data/events.json',
+    publicPath: 'data/events.json',
+    refreshMinutes: 60,
+    credit: 'Natural events: NASA EONET',
+  },
+  precipitation: {
+    // NASA GPM IMERG precipitation rate (latest half-hour), via NASA GIBS WMS
+    url:
+      'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0' +
+      '&LAYERS=IMERG_Precipitation_Rate&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024' +
+      '&FORMAT=image/png&TRANSPARENT=TRUE',
+    localFile: 'public/data/precip.png',
+    publicPath: 'data/precip.png',
+    refreshMinutes: 30,
+    credit: 'Precipitation: NASA GPM IMERG (GIBS)',
+  },
+  gdacs: {
+    url: 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red',
+    refreshMinutes: 15,
+    keepDays: 3,                 // show Orange/Red alerts whose event is still recent
+    skipTypes: ['DR'],           // droughts last months; leave them out of the alerts box
+    credit: 'Alerts: GDACS',
+  },
+  spaceWeather: {
+    alertsUrl: 'https://services.swpc.noaa.gov/products/alerts.json',
+    kpUrl: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
+    refreshMinutes: 15,
+    keepHours: 24,
+    credit: 'Space weather: NOAA SWPC',
+  },
+  alerts: {
+    // merged GDACS + NOAA SWPC output that the page reads
+    localFile: 'public/data/alerts.json',
+    publicPath: 'data/alerts.json',
+  },
+  viewers: {
+    // Filled from YouTube live chat "!here <city>" by scripts/sources/viewers.mjs
+    // (needs YT_API_KEY and YT_VIDEO_ID env vars) or by `npm run viewer -- <city>`.
+    localFile: 'public/data/viewers.json',
+    stateFile: 'data-private/viewers-state.json',   // not served, not committed
+    moderationFile: 'moderation.json',             // blocked users / cities
+    publicPath: 'data/viewers.json',
+    refreshMinutes: 1,
+    credit: 'Places: GeoNames',
+  },
+};
+
+// Files the page polls (seconds). Reading a local file is cheap; the network
+// fetches above are what is rate-limited.
+export const PAGE_POLL_SECONDS = {
+  quakes: 60,
+  naturalEvents: 300,
+  precipitation: 600,
+  alerts: 120,
+  viewers: 30,
 };
 
 export const CREDIT_LINE =
-  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Wind: ECMWF open data (CC BY 4.0)';
+  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Wind: ECMWF open data (CC BY 4.0) · ' +
+  'Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather: NOAA SWPC · Places: GeoNames';
+
+export const DISCLAIMER = 'Not an official warning service: follow your local authorities';
+
+// World clocks shown in the corner (IANA time zones)
+export const CLOCKS = [
+  ['LOS ANGELES', 'America/Los_Angeles'],
+  ['NEW YORK', 'America/New_York'],
+  ['SÃO PAULO', 'America/Sao_Paulo'],
+  ['LONDON', 'Europe/London'],
+  ['PARIS', 'Europe/Paris'],
+  ['NAIROBI', 'Africa/Nairobi'],
+  ['DUBAI', 'Asia/Dubai'],
+  ['MUMBAI', 'Asia/Kolkata'],
+  ['SHANGHAI', 'Asia/Shanghai'],
+  ['TOKYO', 'Asia/Tokyo'],
+  ['SYDNEY', 'Australia/Sydney'],
+];
+
+export const VIEWERS = {
+  enabled: true,                 // kill switch for the whole viewer-lights feature
+  command: '!here',
+  minPopulation: 50000,          // gazetteer: only places at least this big
+  perUserCooldownMinutes: 30,    // one placement per viewer per 30 min
+  showHours: 24,                 // lights fade out over this window
+  pollSeconds: 60,               // YouTube API quota: keep >= 45 s
+};
 
 export const TITLE = 'THE WORLD RIGHT NOW · LIVE';
 

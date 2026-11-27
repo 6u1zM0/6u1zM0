@@ -3,3 +3,6 @@ dist/
 *.tmp
 *.raw.jpg
 .DS_Store
+data-private/
+public/data/*
+!public/data/.gitkeep

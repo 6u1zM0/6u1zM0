@@ -1,19 +1,19 @@
 import { defineConfig } from 'vite';
-import { refreshSatellitesIfStale } from './scripts/fetch-satellites.mjs';
+import { refreshStale } from './scripts/refresh-data.mjs';
 
-// While the dev/preview server runs (e.g. on the streaming laptop), refresh the
-// local CelesTrak cache when it is older than minFetchIntervalHours. The check
-// runs hourly; the actual download happens at most every few hours.
-function satelliteRefresher() {
+// While the dev/preview server runs (e.g. on the streaming laptop), keep the
+// local data files fresh. Every minute it checks which sources are stale; each
+// source has its own interval (CelesTrak: 4 h, USGS: 5 min, ...).
+function dataRefresher() {
   let timer = null;
-  const run = () => refreshSatellitesIfStale({ quiet: true }).catch(() => {});
+  const run = () => refreshStale({ quiet: false }).catch(() => {});
   const start = () => {
     if (timer) return;
     run();
-    timer = setInterval(run, 60 * 60 * 1000);
+    timer = setInterval(run, 60 * 1000);
   };
   return {
-    name: 'satellite-refresher',
+    name: 'data-refresher',
     configureServer: start,
     configurePreviewServer: start,
   };
@@ -21,7 +21,7 @@ function satelliteRefresher() {
 
 export default defineConfig({
   base: './',
-  plugins: [satelliteRefresher()],
+  plugins: [dataRefresher()],
   worker: { format: 'es' },
   optimizeDeps: { include: ['three', 'satellite.js', 'tone'] },
   server: { host: true, port: 5173 },

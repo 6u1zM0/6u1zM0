@@ -6,23 +6,22 @@
 - The page already reads that file every hour and switches from the synthetic field automatically. No page change is needed.
 - Run it with GitHub Actions every 6 h (cron `20 */6 * * *`), committing the JSON. Cloudflare Pages then redeploys, and the stream picks it up at its next reload.
 
-## 2. Earthquakes (USGS)
-- Feed: `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson`. Poll every 5 min, at most.
-- Draw soft expanding rings on the globe, using one pooled ring mesh set of about 32 instances, reused round-robin.
-- Call `music.quake(magnitude)` when a new ring appears. The hook and its rate limit already exist.
+## Done in v0.2
+- Earthquakes (USGS), natural events (NASA EONET), precipitation (NASA IMERG), official alerts (GDACS + NOAA SWPC, word for word, with the disclaimer), Kp index, world clocks, and viewer lights from `!here <city>`.
 
-## 3. Alerts box (official sources only)
-- GDACS (RSS or GeoJSON) and NOAA SWPC space-weather alerts (JSON).
-- Show each alert word for word with its source and time, in a small quiet box.
-- Add a permanent line: "Not an official warning service: follow your local authorities".
+## 2. Viewer chat: go live
+- Create the YouTube API key, run with `YT_API_KEY` and `YT_VIDEO_ID`, and test `!here`, `!hide` and `!viewers off` during an unlisted test stream.
 
-## 4. Chat interaction (later)
-- `!here [city]` from YouTube live chat places a soft light on that city's centre only, never a user-supplied location.
-- Use a gazetteer allow-list, a profanity filter, per-user rate limits, a moderator kill switch, and no usernames on screen.
+## 3. News
+- Headlines from news outlets are copyrighted and can be wrong in a fast-moving story. For a monetised stream, stick to official sources, as the brief says. If a news line is wanted, candidates with clear terms are ReliefWeb (UN OCHA) humanitarian updates and WMO severe-weather feeds. Show the headline, source and time only, and link nothing.
+
+## 4. Nice extras
+- An aurora oval from NOAA SWPC OVATION (`ovation_aurora_latest.json`) as a soft green glow near the poles, brighter when Kp rises.
+- GDACS alert locations as amber markers on the globe.
 
 ## Hosting & automation
 - Push to GitHub and connect Cloudflare Pages: root `world-right-now`, build `npm run build`, output `dist`.
-- Add a GitHub Action that runs `npm run fetch:satellites` every 6 h and commits the result, so the hosted page has fresh orbits without the laptop fetching anything.
+- For hosting, add a GitHub Action that runs `npm run fetch:data` on a schedule and deploys, so the hosted page has fresh feeds without the laptop fetching anything. While the stream runs from `npm run preview` on the laptop, this is not needed.
 
 ## Licences before monetising
 - Wind (ECMWF open data): CC BY 4.0, credited on screen. ✔

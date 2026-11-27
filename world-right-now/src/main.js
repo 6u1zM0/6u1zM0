@@ -1,11 +1,16 @@
 import * as THREE from 'three';
-import { SCENE, AUDIO, RELIABILITY, CREDIT_LINE, TITLE } from './config.js';
+import { SCENE, AUDIO, RELIABILITY, CREDIT_LINE, TITLE, SOURCES, PAGE_POLL_SECONDS } from './config.js';
 import { subSolarPoint, latLonToVec } from './astro.js';
 import { createEarth } from './earth.js';
 import { createSatellites } from './satellites/satellites.js';
 import { createWindLayer } from './wind/windLayer.js';
 import { createMusic } from './audio/music.js';
 import { createEvents } from './events.js';
+import { createMarkers } from './layers/markers.js';
+import { createRings } from './layers/rings.js';
+import { createPrecipitation } from './layers/precip.js';
+import { createHud } from './hud.js';
+import { pollJson } from './data/poll.js';
 import './style.css';
 
 // Never show an error on screen: log only.
@@ -79,8 +84,16 @@ const sunDirUniform = earth.uniforms.sunDir;
 const wind = createWindLayer(renderer, sunDirUniform);
 spin.add(wind.mesh);
 
+const precip = createPrecipitation(sunDirUniform);
+spin.add(precip.mesh);
+
 const sats = createSatellites(renderer, sunDirUniform);
 spin.add(sats.group);
+
+const markers = createMarkers(renderer, sunDirUniform);
+spin.add(markers.points);
+const rings = createRings();
+spin.add(rings.mesh);
 
 // ── sun
 const sub = { lat: 0, lon: 0 };
@@ -103,6 +116,44 @@ try {
 }
 if (wantsAutoStart) music.start();
 
+// ── live feeds (local files kept fresh by the Node refresher)
+const hud = createHud();
+const pageStart = performance.now();
+const pageSec = () => (performance.now() - pageStart) / 1000;
+const seenQuakes = new Set();
+let quakesLoaded = false;
+pollJson(SOURCES.quakes.publicPath, PAGE_POLL_SECONDS.quakes, (d) => {
+  const list = Array.isArray(d.quakes) ? d.quakes : [];
+  const fresh = [];
+  for (const q of list) {
+    if (seenQuakes.has(q.id)) continue;
+    seenQuakes.add(q.id);
+    // only quakes that show up while we are live (and are recent) get a burst + sound
+    if (quakesLoaded && Date.now() - q.time < 3 * 3600000) fresh.push(q);
+  }
+  // bound the memory of seen ids to what the feed still contains
+  if (seenQuakes.size > 4 * list.length + 100) {
+    seenQuakes.clear();
+    for (const q of list) seenQuakes.add(q.id);
+  }
+  quakesLoaded = true;
+  markers.setQuakes(list);
+  rings.setQuakes(list, fresh.map((q) => q.id), pageSec());
+  hud.setQuakes(list);
+  if (fresh.length) music.quake(Math.max(...fresh.map((q) => q.mag)));
+});
+pollJson(SOURCES.naturalEvents.publicPath, PAGE_POLL_SECONDS.naturalEvents, (d) => {
+  const list = Array.isArray(d.events) ? d.events : [];
+  markers.setEvents(list);
+  hud.setEvents(list);
+});
+pollJson(SOURCES.alerts.publicPath, PAGE_POLL_SECONDS.alerts, (d) => hud.setAlerts(d));
+pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
+  const list = Array.isArray(d.viewers) ? d.viewers : [];
+  markers.setViewers(list);
+  hud.setViewers(list);
+});
+
 // ── clock (once per second, no per-frame DOM work)
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
 let lastSecond = -1;
@@ -113,6 +164,7 @@ function updateClock(ms) {
   const d = new Date(ms);
   clockEl.textContent = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}  ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} UTC`;
   updateSun(ms);
+  hud.tick(ms);
   events.check(sunDirUniform.value, sats.issPosition(ms));
 }
 
@@ -157,6 +209,8 @@ function frame() {
   updateClock(ms);
   sats.update(ms, nowPerf / 1000);
   wind.update(dt, tSec);
+  markers.update(nowPerf / 1000);
+  rings.update(pageSec());
   renderer.render(scene, camera);
 }
 updateSun(Date.now());
@@ -164,4 +218,4 @@ renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => fadeEl.classList.remove('on'));
 
 // Expose a tiny handle for debugging from the console
-window.__twrn = { renderer, music, sats, scene, earth, wind };
+window.__twrn = { renderer, music, sats, scene, earth, wind, markers, rings, hud };
