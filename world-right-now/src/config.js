@@ -37,7 +37,7 @@ export const SOURCES = {
     // Observed: geostationary infrared from NASA GIBS (10-min imagery)
     irUrl:
       'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0' +
-      '&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024&FORMAT=image/png&TRANSPARENT=TRUE',
+      '&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=4096&HEIGHT=2048&FORMAT=image/png&TRANSPARENT=TRUE',
     satellites: [
       { id: 'GOES-East', layer: 'GOES-East_ABI_Band13_Clean_Infrared', lon: -75.2, file: 'public/data/ir_goes_east.png', path: 'data/ir_goes_east.png' },
       { id: 'GOES-West', layer: 'GOES-West_ABI_Band13_Clean_Infrared', lon: -137.2, file: 'public/data/ir_goes_west.png', path: 'data/ir_goes_west.png' },
@@ -51,7 +51,7 @@ export const SOURCES = {
     modelPath: 'data/clouds_model.bin',
     metaFile: 'public/data/clouds.json',
     metaPath: 'data/clouds.json',
-    refreshMinutes: 15,
+    refreshMinutes: 20,           // 3 × ~4.5 MB images per refresh (~40 MB/hour)
     credit: 'Clouds: NASA GIBS (GOES, Himawari) & ECMWF',
   },
 
@@ -78,7 +78,7 @@ export const SOURCES = {
     // refresher walks back in 30-min steps to the newest available image.
     url:
       'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0' +
-      '&LAYERS=IMERG_Precipitation_Rate_30min&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024' +
+      '&LAYERS=IMERG_Precipitation_Rate_30min&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=3600&HEIGHT=1800' + // native 0.1° grid
       '&FORMAT=image/png&TRANSPARENT=TRUE',
     localFile: 'public/data/precip.png',
     metaFile: 'public/data/precip.json',

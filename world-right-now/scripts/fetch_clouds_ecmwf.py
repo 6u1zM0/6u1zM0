@@ -82,7 +82,7 @@ def main():
 
     if vals.max() > 1.5:  # percent -> fraction
         vals = vals / 100.0
-    step2 = max(1, round(0.5 / dx))  # 0.25° -> 0.5°
+    step2 = 1  # keep the native 0.25° grid (1440×721)
     g = vals[::step2, ::step2]
     ny, nx = g.shape
     # roll so the grid starts at -180° (matches the globe texture layout)

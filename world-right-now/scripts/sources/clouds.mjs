@@ -31,7 +31,7 @@ async function fetchIr(sat, have) {
     const buf = Buffer.from(await res.arrayBuffer());
     const png = (res.headers.get('content-type') || '').includes('png') && buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47;
     // slots not published yet come back as blank PNGs of a few KB
-    if (png && buf.length > 300 * 1024) return { buf, time: iso };
+    if (png && buf.length > 600 * 1024) return { buf, time: iso };
   }
   throw new Error(`no ${sat.id} image in the last 4 h`);
 }
@@ -125,7 +125,7 @@ const cloudFromModel = (v) => (v / 255) ** 1.6 * 0.85;
 
 /** Merge the satellites (best viewing angle wins) and the model into one image. */
 async function composite(meta) {
-  const W = 2048, H = 1024;
+  const W = 4096, H = 2048;
   const pal = await loadPalette();
   const sats = [];
   for (const sat of cfg.satellites) {
@@ -166,11 +166,19 @@ async function composite(meta) {
         sc += w * cloudFromTemp(t);
       }
       if (model) {
-        const mx = Math.min(model.nx - 1, Math.round((x / W) * model.nx));
-        const my = Math.min(model.ny - 1, Math.round((y / H) * (model.ny - 1)));
+        // bilinear sample of the model grid (columns wrap around the globe)
+        const fx = ((x + 0.5) / W) * model.nx - 0.5;
+        const fy = ((y + 0.5) / H) * (model.ny - 1);
+        const x0 = Math.floor(fx), y0 = Math.min(model.ny - 2, Math.floor(fy));
+        const tx = fx - x0, ty = fy - y0;
+        const xa = (x0 + model.nx) % model.nx, xb = (x0 + 1) % model.nx;
+        const d = model.data, nx = model.nx;
+        const v =
+          (d[y0 * nx + xa] * (1 - tx) + d[y0 * nx + xb] * tx) * (1 - ty) +
+          (d[(y0 + 1) * nx + xa] * (1 - tx) + d[(y0 + 1) * nx + xb] * tx) * ty;
         const w = 0.03;
         sw += w;
-        sc += w * cloudFromModel(model.data[my * model.nx + mx]);
+        sc += w * cloudFromModel(v);
       }
       gray[y * W + x] = sw > 0 ? Math.round((sc / sw) * 255) : 0;
     }

@@ -23,6 +23,32 @@ const frag = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vObjN;
   vec4 tap(vec2 o) { return texture2D(map, vUv + o * texel); }
+  // smooth bicubic (B-spline) sampling from 4 bilinear taps: removes the
+  // square 0.1° cells without blurring the whole field
+  vec4 bicubic(vec2 uv) {
+    vec2 st = uv / texel - 0.5;
+    vec2 i = floor(st);
+    vec2 f = st - i;
+    vec2 f2 = f * f, f3 = f2 * f;
+    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+    vec2 w3 = f3 / 6.0;
+    vec2 s0 = w0 + w1, s1 = w2 + w3;
+    vec2 t0 = (i - 0.5 + w1 / s0) * texel, t1 = (i + 1.5 + w3 / s1) * texel;
+    // (i is in texel units relative to st, so add the half-texel back)
+    t0 += 0.5 * texel; t1 += 0.5 * texel;
+    return (texture2D(map, vec2(t0.x, t0.y)) * s0.x + texture2D(map, vec2(t1.x, t0.y)) * s1.x) * s0.y +
+           (texture2D(map, vec2(t0.x, t1.y)) * s0.x + texture2D(map, vec2(t1.x, t1.y)) * s1.x) * s1.y;
+  }
+  float h3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 45.164))) * 43758.5453); }
+  float n3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y);
+    float b = mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y);
+    return mix(a, b, f.z);
+  }
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -31,8 +57,12 @@ const frag = /* glsl */ `
   }
   void main() {
     // small blur to soften the 0.1° pixel edges
-    vec4 c = tap(vec2(0.0)) * 0.36 + (tap(vec2(1.5, 0.0)) + tap(vec2(-1.5, 0.0)) + tap(vec2(0.0, 1.5)) + tap(vec2(0.0, -1.5))) * 0.16;
-    if (c.a < 0.02) discard;
+    vec4 c = bicubic(vUv);
+    // fine static detail on the edges of rain areas
+    vec3 nn = normalize(vObjN);
+    float dn = n3(nn * 160.0) * 0.6 + n3(nn * 340.0) * 0.4;
+    c.a = clamp(c.a + (dn - 0.5) * 0.5 * c.a * (1.0 - c.a) * 4.0, 0.0, 1.0);
+    if (c.a < 0.05) discard;
     vec3 rgb = c.rgb / max(c.a, 0.001);
 
     // Decode the GIBS palette: rain = green -> yellow -> red, snow = cyan -> blue
@@ -68,7 +98,7 @@ export function createPrecipitation(sunDirUniform) {
     map: { value: null },
     sunDir: sunDirUniform,
     opacity: { value: 0.9 },
-    texel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
+    texel: { value: new THREE.Vector2(1 / 3600, 1 / 1800) },
     time: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -90,6 +120,7 @@ export function createPrecipitation(sunDirUniform) {
         tex.colorSpace = THREE.NoColorSpace; // keep palette values as-is
         tex.generateMipmaps = true;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.anisotropy = 8;
         tex.wrapS = THREE.RepeatWrapping;
         const old = uniforms.map.value;
         uniforms.map.value = tex;
