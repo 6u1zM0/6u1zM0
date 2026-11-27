@@ -36,7 +36,7 @@ const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 export function createMusic() {
   let started = false;
   let ctx = null;
-  const last = { chime: -1e9, quake: -1e9, shimmer: -1e9, launch: -1e9, issCity: -1e9, alert: -1e9, hourly: -1e9 };
+  const last = { chime: -1e9, quake: -1e9, shimmer: -1e9, launch: -1e9, issCity: -1e9, alert: -1e9, hourly: -1e9, sunrise: -1e9 };
   let userDb = 0;
   try {
     userDb = Number(localStorage.getItem('twrn-volume')) || 0;
@@ -235,6 +235,12 @@ export function createMusic() {
       const t = Tone.now() + 0.05;
       bell.triggerAttackRelease(midiToFreq(ROOT_MIDI), 3, t, 0.35);
       bell.triggerAttackRelease(midiToFreq(ROOT_MIDI + 7), 3, t + 0.6, 0.28);
+    },
+    /** The sun rises over a city: a soft rising arpeggio */
+    sunrise() {
+      if (!started || !allow('sunrise')) return;
+      const t = Tone.now() + 0.05;
+      [0, 2, 4, 6].forEach((deg, k) => shimmer.triggerAttackRelease(midiToFreq(degreeToMidi(deg, 1)), 3.5, t + k * 0.45, 0.24));
     },
     /** Top of the hour summary */
     hourly() {

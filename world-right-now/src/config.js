@@ -107,6 +107,24 @@ export const SOURCES = {
     refreshMinutes: 12 * 60,
     credit: 'CO₂: NOAA GML Mauna Loa',
   },
+  climate: {
+    // Copernicus Climate Change Service (C3S) Climate Pulse: ERA5 daily global
+    // mean 2 m air temperature and anomaly vs 1991-2020 (~2 days behind)
+    url: 'https://sites.ecmwf.int/data/climatepulse/data/series/era5_daily_series_2t_global.csv',
+    localFile: 'public/data/climate.json',
+    publicPath: 'data/climate.json',
+    refreshMinutes: 6 * 60,
+    credit: 'Global temperature: Copernicus C3S / ECMWF ERA5',
+  },
+  extremes: {
+    // NOAA Aviation Weather Center: latest METAR reports from ~5,000 stations
+    metarsUrl: 'https://aviationweather.gov/data/cache/metars.cache.csv.gz',
+    stationsUrl: 'https://aviationweather.gov/data/cache/stations.cache.json.gz',
+    localFile: 'public/data/extremes.json',
+    publicPath: 'data/extremes.json',
+    refreshMinutes: 20,
+    credit: 'Station temperatures: NOAA Aviation Weather Center',
+  },
   satelliteStats: {
     localFile: 'public/data/satellites-stats.json',
     publicPath: 'data/satellites-stats.json',
@@ -140,6 +158,8 @@ export const PAGE_POLL_SECONDS = {
   spaceflight: 300,
   co2: 3600,
   satelliteStats: 1800,
+  climate: 3600,
+  extremes: 600,
 };
 
 // World population estimate (UN World Population Prospects 2024, medium variant).
@@ -152,8 +172,8 @@ export const POPULATION = {
 };
 
 export const CREDIT_LINE =
-  'Imagery: NASA Blue Marble & Black Marble · Rain: NASA GPM IMERG · Orbits: CelesTrak · Earthquakes: USGS · ' +
-  'Events: NASA EONET, GDACS · Space weather: NOAA · CO₂: NOAA GML · Launches: The Space Devs · Stars: Hipparcos · People: UN, GeoNames';
+  'Imagery: NASA Blue Marble & Black Marble · Rain: NASA IMERG · Orbits: CelesTrak · Quakes: USGS · Events: NASA EONET, GDACS · ' +
+  'Weather, space weather & CO₂: NOAA · Global temperature: Copernicus C3S · Launches: The Space Devs · Stars: Hipparcos · People: UN, GeoNames';
 
 export const DISCLAIMER = 'Not an official warning service: follow your local authorities';
 
@@ -223,7 +243,7 @@ export const AUDIO = {
   scale: [0, 2, 4, 7, 9, 11],    // semitones from root (major without the 4th)
   chordChangeSeconds: [30, 60],
   sparseNoteEverySeconds: [5, 14],
-  minSecondsBetween: { chime: 180, quake: 60, shimmer: 150, launch: 600, issCity: 300, alert: 120, hourly: 1800 },
+  minSecondsBetween: { chime: 180, quake: 60, shimmer: 150, launch: 600, issCity: 300, alert: 120, hourly: 1800, sunrise: 600 },
 };
 
 // On-screen events: pop-ups, highlight ring, "closer look" camera moments
@@ -238,6 +258,7 @@ export const DIRECTOR = {
   momentEveryMinutes: 18,        // then roughly every 18-24 minutes
   momentSeconds: 50,             // how long a closer look holds
   hourlySeconds: 25,             // the top-of-the-hour summary card
+  sunriseGapMinutes: 30,         // at most one sunrise pop-up per this many minutes
 };
 
 // Side panels take turns so there is less text on screen at once

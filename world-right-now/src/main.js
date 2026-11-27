@@ -17,7 +17,8 @@ import { pollJson } from './data/poll.js';
 import { createFocus } from './layers/focus.js';
 import { createCameraDirector } from './cameraDirector.js';
 import { createDirector } from './director.js';
-import { loadPlaces } from './places.js';
+import { loadPlaces, stationPlace } from './places.js';
+import { createTag } from './layers/tags.js';
 import './style.css';
 
 // Never show an error on screen: log only.
@@ -52,6 +53,9 @@ earthFrame.add(spin);
 const cam = createCameraDirector(camera, spin);
 const focus = createFocus();
 spin.add(focus.mesh);
+const hotTag = createTag();
+const coldTag = createTag();
+spin.add(hotTag.sprite, coldTag.sprite);
 
 const earth = createEarth(renderer);
 spin.add(earth.group);
@@ -177,6 +181,13 @@ pollJson(SOURCES.spaceflight.publicPath, PAGE_POLL_SECONDS.spaceflight, (d) => {
   director.setSpaceflight(d);
 });
 pollJson(SOURCES.co2.publicPath, PAGE_POLL_SECONDS.co2, (d) => hud.setCo2(d));
+pollJson(SOURCES.climate.publicPath, PAGE_POLL_SECONDS.climate, (d) => hud.setClimate(d));
+pollJson(SOURCES.extremes.publicPath, PAGE_POLL_SECONDS.extremes, (d) => {
+  hud.setExtremes(d);
+  const label = (x) => `${x.temp > 0 ? '+' : x.temp < 0 ? '−' : ''}${Math.abs(Math.round(x.temp))} °C · ${stationPlace(x.name, '')}`;
+  if (d.hottest) hotTag.set(d.hottest.lat, d.hottest.lon, `${label(d.hottest)} · hottest now`, '#ff9a6e');
+  if (d.coldest) coldTag.set(d.coldest.lat, d.coldest.lon, `${label(d.coldest)} · coldest now`, '#8fd0ff');
+});
 fetch(import.meta.env.BASE_URL + 'static/popgrid.json')
   .then((r) => r.json())
   .then((d) => hud.setPopCells(d.cells))

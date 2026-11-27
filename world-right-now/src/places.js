@@ -83,3 +83,18 @@ export function describePlace(lat, lon) {
 export function setPlaces(list) {
   places = list;
 }
+
+/** the n most populous cities: [name, countryName, lat, lon, population/1000] */
+export function bigCities(n = 150) {
+  if (!places) return [];
+  return [...places].sort((a, b) => b[4] - a[4]).slice(0, n).map((p) => [p[0], country(p[1]), p[2], p[3], p[4]]);
+}
+
+/** "Teresina Arpt" + "BR" -> "Teresina, Brazil" */
+export function stationPlace(name, cc) {
+  const clean = String(name || '')
+    .replace(/\b(Intl|Int'l|International|Arpt|Airport|Aprt|AP|AB|AFB|Rgnl|Regional|Muni|Municipal|Airfield|Apt|Aero|Aeroporto|Aeropuerto)\b.*$/i, '')
+    .replace(/[\s/,-]+$/, '')
+    .trim();
+  return cc ? `${clean || name}, ${country(cc)}` : clean || name;
+}

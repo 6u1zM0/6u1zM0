@@ -69,5 +69,17 @@ try {
 } catch {
   add('Satellite statistics', false, 'missing');
 }
+try {
+  const c = await json('public/data/climate.json');
+  add('Global temperature (Copernicus)', true, `${c.date}: ${c.temp.toFixed(2)} °C, ${c.anomaly >= 0 ? '+' : ''}${c.anomaly.toFixed(2)} °C vs 1991-2020 (rank ${c.rank} of ${c.years} for this date)`);
+} catch {
+  add('Global temperature (Copernicus)', false, 'missing');
+}
+try {
+  const e = await json('public/data/extremes.json');
+  add('Hottest / coldest stations (NOAA)', true, `${e.hottest?.temp} °C ${e.hottest?.name} / ${e.coldest?.temp} °C ${e.coldest?.name} (${e.stations} stations)`);
+} catch {
+  add('Hottest / coldest stations (NOAA)', false, 'missing');
+}
 const w = Math.max(...rows.map((r) => r[1].length));
 for (const [ok, name, detail] of rows) console.log(`${ok} ${name.padEnd(w)}  ${detail}`);

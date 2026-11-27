@@ -1,5 +1,6 @@
 import { CLOCKS, POPULATION, DIRECTOR } from './config.js';
-import { describePlace } from './places.js';
+import { describePlace, bigCities } from './places.js';
+import { sunDot } from './astro.js';
 
 // Watches the live data and turns real moments into gentle on-screen events:
 // a short pop-up message, a highlight ring on the globe, a sound, and now and
@@ -42,6 +43,21 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
   let lastHour = Math.floor(Date.now() / 3600000);
   let nextMoment = Date.now() + DIRECTOR.firstMomentMinutes * 60000;
   let momentIndex = 0;
+  // sunrise watch: previous "sun up?" state per city
+  const sunUp = new Map();
+  let lastSunriseCheck = 0;
+  let lastSunriseToast = 0;
+  const SUNRISE_DOT = Math.sin((-0.833 * Math.PI) / 180); // sun's upper edge on the horizon
+  const clockTz = new Map(CLOCKS.map(([n, tz]) => [n.toLowerCase(), tz]));
+  const localTime = (name, now) => {
+    const tz = clockTz.get(name.toLowerCase());
+    if (!tz) return null;
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(now));
+    } catch {
+      return null;
+    }
+  };
 
   /** queue a pop-up. item: {kind, label, title, sub, lat, lon, color, seconds, look, sound} */
   function push(item) {
@@ -177,6 +193,7 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
         iss: { kind: 'iss', label: 'SPACE STATION OVERHEAD · PREVIEW', title: 'The International Space Station is passing over Paris', sub: 'Hello to our viewers there! It flies about 420 km up, at 27,600 km/h', lat: 48.86, lon: 2.35, color: [1, 0.88, 0.6], sizeDeg: 4, look: 25, seconds: 25, sound: () => music.issCity() },
         aurora: { kind: 'aurora', label: 'SPACE WEATHER · SOLAR STORM · PREVIEW', title: "A solar storm is shaking Earth's magnetic field (level 2 of 5)", sub: 'Northern and southern lights likely tonight far from the equator (sample)', lat: 68, lon: 20, color: [0.4, 1, 0.6], sizeDeg: 14, look: 30, seconds: 30, sound: () => { music.storm(true); setTimeout(() => music.storm(false), 25000); } },
         hourly: hourlyCard(now, Math.floor(now / 3600000) * 3600000 - 3600000),
+        sunrise: { kind: 'sunrise', label: 'SUNRISE · PREVIEW', title: 'The sun is rising over Tokyo', sub: 'It is 06:31 there · a new day begins', lat: 35.68, lon: 139.69, color: [1, 0.78, 0.45], sizeDeg: 5, look: 25, seconds: 25, sound: () => music.sunrise() },
         look: pickMoment(now),
       };
       const it = samples[kind];
@@ -259,6 +276,49 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
             sound: () => music.issCity(),
           });
           break;
+        }
+      }
+
+      // sunrise over a city (viewers' cities first, then clock cities, then the biggest cities)
+      if (now - lastSunriseCheck > 30000) {
+        lastSunriseCheck = now;
+        const candidates = [
+          ...viewers.map((v) => [v.name, v.lat, v.lon, 'viewer']),
+          ...CLOCKS.map(([n, , lat, lon]) => [n.charAt(0) + n.slice(1).toLowerCase(), lat, lon, 'clock']),
+          ...bigCities(150).map(([n, cn, lat, lon]) => [`${n}, ${cn}`, lat, lon, 'city']),
+        ];
+        const rising = [];
+        for (const [name, lat, lon, type] of candidates) {
+          const up = sunDot(lat, lon, sun) > SUNRISE_DOT;
+          const was = sunUp.get(name);
+          sunUp.set(name, up);
+          if (was === false && up) rising.push([name, lat, lon, type]);
+        }
+        if (rising.length && now - lastSunriseToast > DIRECTOR.sunriseGapMinutes * 60000) {
+          const order = { viewer: 0, clock: 1, city: 2 };
+          rising.sort((a, b) => order[a[3]] - order[b[3]]);
+          const [name, lat, lon, type] = rising[0];
+          lastSunriseToast = now;
+          const pretty = name.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/, (\w)/, (m) => m);
+          const lt = localTime(name, now);
+          push({
+            kind: 'sunrise',
+            label: 'SUNRISE',
+            title: `The sun is rising over ${type === 'city' ? name : pretty}`,
+            sub: type === 'viewer' ? 'Good morning to our viewers there!' : lt ? `It is ${lt} there · a new day begins` : 'A new day begins along the line between night and day',
+            lat,
+            lon,
+            color: [1, 0.78, 0.45],
+            sizeDeg: 5,
+            look: 25,
+            seconds: 25,
+            sound: () => music.sunrise(),
+          });
+        }
+        // forget cities that are no longer candidates (viewer list changes)
+        if (sunUp.size > candidates.length + 50) {
+          const keep = new Set(candidates.map((c) => c[0]));
+          for (const k of sunUp.keys()) if (!keep.has(k)) sunUp.delete(k);
         }
       }
 

@@ -1,7 +1,7 @@
 import { CLOCKS, DISCLAIMER, VIEWERS, POPULATION, PANELS } from './config.js';
 import { eventColorCss } from './layers/markers.js';
 import { sunDot } from './astro.js';
-import { describePlace } from './places.js';
+import { describePlace, stationPlace } from './places.js';
 
 // Text panels around the globe, built for reading on a TV from the sofa.
 // DOM is touched only when data changes, once a second (UTC clock, ISS line)
@@ -78,6 +78,7 @@ export function createHud() {
     world: $('world'),
     viewers: $('viewers'),
     spaceflight: $('spaceflight'),
+    climate: $('climate'),
     legend: $('legend'),
     toast: $('toast'),
   };
@@ -110,7 +111,7 @@ export function createHud() {
   }
 
   // ── event pop-up
-  const KIND_COLOR = { quake: '#ff8a7a', alert: '#ffb46e', launch: '#ffd98f', iss: '#ffd98f', aurora: '#5dffa0', hourly: '#74dcff', look: '#74dcff' };
+  const KIND_COLOR = { sunrise: '#ffc773', quake: '#ff8a7a', alert: '#ffb46e', launch: '#ffd98f', iss: '#ffd98f', aurora: '#5dffa0', hourly: '#74dcff', look: '#74dcff' };
   function showToast(item) {
     const el = els.toast;
     el.style.setProperty('--tc', KIND_COLOR[item.kind] || '#74dcff');
@@ -137,6 +138,8 @@ export function createHud() {
   let popCells = null;
   let daylightShare = null;
   let auroraInfo = null;
+  let climate = null;
+  let extremes = null;
   let sun = { x: 1, y: 0, z: 0 };
 
   const fmts = CLOCKS.map(([name, tz, lat, lon]) => {
@@ -362,6 +365,38 @@ export function createHud() {
     els.spaceflight.innerHTML = html;
   }
 
+  // ── weather & climate
+  const ordinal = (n) => (n === 1 ? '' : `${n}${n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : n % 10 === 1 && n % 100 !== 11 ? 'st' : 'th'} `);
+  const fmtC = (t) => `${t > 0 ? '+' : t < 0 ? '−' : ''}${Math.abs(Math.round(t))} °C`;
+  function renderClimate(now) {
+    let html = `<div class="h">WEATHER &amp; CLIMATE</div>`;
+    if (climate) {
+      const d = new Date(climate.date + 'T12:00:00Z');
+      const day = `${d.getUTCDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getUTCMonth()]}`;
+      const a = climate.anomaly;
+      html +=
+        `<div class="sub" style="margin-top:0.1rem">EARTH'S AVERAGE TEMPERATURE · ${day.toUpperCase()}</div>` +
+        `<div class="row"><span class="big">${climate.temp.toFixed(2)} °C</span><span class="grow"></span><span class="num ${a >= 0 ? 'up' : 'dn'}">${a >= 0 ? '+' : '−'}${Math.abs(a).toFixed(2)} °C</span></div>` +
+        `<div class="kv"><span class="dim small">vs the 1991–2020 average for this day</span></div>` +
+        (climate.rank && climate.rank <= 10
+          ? `<div class="note">The ${ordinal(climate.rank)}warmest ${day} since records began in ${climate.firstYear}</div>`
+          : '');
+    }
+    if (extremes) {
+      const row = (x, label, cls) =>
+        x
+          ? `<div class="kv" style="margin-top:0.35rem"><span class="dim">${label}</span><span class="num ${cls}">${fmtC(x.temp)}</span></div>` +
+            `<div class="row small"><span class="grow">${esc(stationPlace(x.name, x.country))}</span><span class="when">${ago(Date.parse(x.time), now)}</span></div>`
+          : '';
+      html +=
+        `<div style="margin-top:0.5rem;padding-top:0.35rem;border-top:1px solid var(--accent-line)"></div>` +
+        row(extremes.hottest, 'Hottest place reporting now', 'hot') +
+        row(extremes.coldest, 'Coldest place reporting now', 'cold');
+    }
+    html += `<div class="note faint">Global average: Copernicus, 2 days delay · Hottest/coldest: among ${extremes ? extremes.stations.toLocaleString('en-US') : '~5,000'} weather stations reporting in the last 2 h (NOAA)</div>`;
+    els.climate.innerHTML = html;
+  }
+
   function renderLegend() {
     const t = (iso) => {
       const d = new Date(iso);
@@ -412,6 +447,8 @@ export function createHud() {
     setCo2(d) { co2 = d; renderWorld(Date.now()); },
     setPopCells(c) { popCells = c; computeDaylight(); renderWorld(Date.now()); },
     setAurora(a) { auroraInfo = a; skyKey = ''; },
+    setClimate(c) { climate = c; renderClimate(Date.now()); },
+    setExtremes(e) { extremes = e; renderClimate(Date.now()); },
     setPrecipTime(t) { precipTime = t; renderLegend(); },
     setSky: renderSky,
     setIss: renderIss,
@@ -436,6 +473,7 @@ export function createHud() {
       renderAlerts(now);
       computeDaylight();
       renderViewers();
+      if (climate || extremes) renderClimate(now);
     },
   };
 }

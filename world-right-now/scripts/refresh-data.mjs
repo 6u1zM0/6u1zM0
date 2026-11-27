@@ -18,8 +18,10 @@ import { aurora } from './sources/aurora.mjs';
 import { spaceflight } from './sources/spaceflight.mjs';
 import { co2 } from './sources/co2.mjs';
 import { satstats } from './sources/satstats.mjs';
+import { climate } from './sources/climate.mjs';
+import { extremes } from './sources/extremes.mjs';
 
-export const ALL_SOURCES = [satellites, quakes, events, precip, alerts, viewers, aurora, spaceflight, co2, satstats];
+export const ALL_SOURCES = [satellites, quakes, events, precip, alerts, viewers, aurora, spaceflight, co2, satstats, climate, extremes];
 const lastFailure = new Map();
 let running = false;
 

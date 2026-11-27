@@ -22,6 +22,9 @@ Everything on screen is real, live data:
 | World now: population, births and deaths today | UN World Population Prospects 2024 rates (estimate, computed) | live | estimate |
 | Share of humanity in daylight | GeoNames settlements on a 1° grid (`public/static/popgrid.json`) × live sun position | 1 min | estimate |
 | CO₂ at Mauna Loa, change vs a year ago | NOAA GML daily record | 12 h | 1–2 days |
+| Earth's average temperature today vs the 1991–2020 normal, and its rank for that date since 1940 | Copernicus C3S Climate Pulse (ERA5), CC BY 4.0 | 6 h | ~2 days |
+| Hottest and coldest place reporting now (tagged on the globe) | NOAA Aviation Weather Center station reports (~5,000 stations, last 2 h; readings far off their neighbours are dropped) | 20 min | < 2 h |
+| Sunrise moments: "The sun is rising over Tokyo" | computed from the Sun's position for viewer cities, clock cities and the 150 biggest cities | live (max one per 30 min) | live |
 | World clocks with day/night marker (a rotating panel on the left) | the computer's clock | — | live |
 
 The page has no buttons and no UI. It is built for a 24/7 stream left on a TV or monitor: all text is sized relative to the screen height (body text about 19 px at 1080p), and fonts (Space Grotesk, JetBrains Mono) are bundled locally.
@@ -114,12 +117,13 @@ Everything a viewer reads is meant to be understood without background knowledge
 | ISS overhead | the ISS ground track passes within 500 km of a viewer's city or a world-clock city (max one per 20 min) | turns to the city | bright chime |
 | Geomagnetic storm | Kp ≥ 5 or aurora chance ≥ 50% | looks at the aurora on the night side | deep drone while the storm lasts |
 | Official alert | a new GDACS Orange/Red or NOAA space-weather alert (shown word for word, with the disclaimer) | — | soft low bell |
+| Sunrise | the Sun rises over a viewer's city, a clock city or one of the 150 biggest cities (max one per 30 min) | turns to the city | soft rising notes |
 | Hourly summary | top of every hour: births, deaths, earthquakes, launches, ISS distance | — | gentle swell |
 | A closer look | every 18–24 min: the day's biggest quake, a storm, a volcano, a launch site, or following the ISS | slow zoom and tilt, ~50 s | — |
 
-During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s: the left column cycles alerts & world numbers → viewers & sky → world clocks (it stays on the alerts page while an alert is active), the right column earthquakes & events → satellites & next launch, and the disclaimer is a permanent line in the footer.
+During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s: the left column cycles alerts & world numbers → viewers & sky → world clocks (it stays on the alerts page while an alert is active), the right column earthquakes & events → satellites & next launch → weather & climate, and the disclaimer is a permanent line in the footer.
 
-**Preview any moment** from the browser console: `__twrn.director.preview('quake')` (also `'alert'`, `'launch'`, `'iss'`, `'aurora'`, `'hourly'`, `'look'`).
+**Preview any moment** from the browser console: `__twrn.director.preview('quake')` (also `'alert'`, `'launch'`, `'iss'`, `'aurora'`, `'sunrise'`, `'hourly'`, `'look'`).
 
 ## Sound
 
