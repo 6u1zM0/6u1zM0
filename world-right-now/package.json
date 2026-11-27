@@ -14,7 +14,8 @@
     "data:watch": "node scripts/refresh-data.mjs --watch",
     "viewer": "node scripts/add-viewer.mjs",
     "check:data": "node scripts/check-data.mjs",
-    "update": "git checkout -- package-lock.json && git pull && npm ci && npm run build"
+    "update": "git checkout -- package-lock.json && git pull && npm ci && npm run build",
+    "check:chat": "node scripts/check-chat.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

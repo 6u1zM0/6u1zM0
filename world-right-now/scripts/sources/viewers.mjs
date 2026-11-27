@@ -2,9 +2,10 @@
 // city's centre. Only cities from the gazetteer are accepted, no usernames are
 // stored or shown (authors are kept as salted hashes for rate limiting only).
 //
-// Needs env vars YT_API_KEY and YT_VIDEO_ID (the live broadcast's video id).
-// Without them this source only expires old lights; `npm run viewer -- <city>`
-// adds lights by hand.
+// Needs a YouTube Data API key and the channel (handle or id) in
+// stream-settings.json (see stream-settings.example.json). The current live
+// stream is found automatically. Without settings this source only expires old
+// lights; `npm run viewer -- <city>` adds lights by hand.
 //
 // Moderators / the channel owner can type in chat:
 //   !hide <city>      remove a city and block it
@@ -14,6 +15,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { SOURCES, VIEWERS } from '../../src/config.js';
 import { abs, fetchJson, writeAtomic } from '../lib.mjs';
 import { findCity } from './gazetteer.mjs';
+import { loadSettings } from '../settings.mjs';
 
 const cfg = SOURCES.viewers;
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -71,16 +73,59 @@ export async function publish(st, mod, now) {
   return viewers.length;
 }
 
+/** channel handle or id -> { channelId, uploads playlist id } (1 unit, cached in state) */
+export async function resolveChannel(key, channel) {
+  const q = /^UC[\w-]{20,}$/.test(channel) ? `id=${channel}` : `forHandle=${encodeURIComponent(channel.startsWith('@') ? channel : '@' + channel)}`;
+  const r = await fetchJson(`${API}/channels?part=contentDetails,snippet&${q}&key=${key}`);
+  const c = r.items?.[0];
+  if (!c) throw new Error(`channel ${channel} not found`);
+  return { channelId: c.id, title: c.snippet?.title || '', uploads: c.contentDetails?.relatedPlaylists?.uploads || null };
+}
+
+/** the channel's current live video and its chat id (about 2 units; search fallback 100 units) */
+export async function findLive(key, ch, allowSearch) {
+  let ids = [];
+  if (ch.uploads) {
+    const pl = await fetchJson(`${API}/playlistItems?part=contentDetails&maxResults=10&playlistId=${ch.uploads}&key=${key}`);
+    ids = (pl.items || []).map((i) => i.contentDetails?.videoId).filter(Boolean);
+  }
+  const check = async (list) => {
+    if (!list.length) return null;
+    const v = await fetchJson(`${API}/videos?part=liveStreamingDetails,snippet&id=${list.join(',')}&key=${key}`);
+    const live = (v.items || []).find((x) => x.liveStreamingDetails?.activeLiveChatId && !x.liveStreamingDetails?.actualEndTime);
+    return live ? { videoId: live.id, liveChatId: live.liveStreamingDetails.activeLiveChatId, title: live.snippet?.title || '' } : null;
+  };
+  let found = await check(ids);
+  if (!found && allowSearch) {
+    const s = await fetchJson(`${API}/search?part=id&channelId=${ch.channelId}&eventType=live&type=video&maxResults=3&key=${key}`);
+    found = await check((s.items || []).map((i) => i.id?.videoId).filter(Boolean));
+  }
+  return found;
+}
+
 async function pollChat(st, mod, now) {
-  const key = process.env.YT_API_KEY;
-  const video = process.env.YT_VIDEO_ID;
-  if (!key || !video) return 'chat not configured';
-  if (!st.liveChatId || st.videoId !== video) {
-    const v = await fetchJson(`${API}/videos?part=liveStreamingDetails&id=${encodeURIComponent(video)}&key=${key}`);
-    st.liveChatId = v.items?.[0]?.liveStreamingDetails?.activeLiveChatId || null;
-    st.videoId = video;
+  const cfgYt = await loadSettings();
+  const key = cfgYt.youtubeApiKey;
+  if (!key || /PASTE/.test(key)) return 'chat not configured (stream-settings.json)';
+  if (!st.liveChatId) {
+    // look for the live stream at most every 5 minutes; the expensive search at most every 30
+    if (now - (st.lastLookup || 0) < 5 * 60000) return 'waiting for a live stream';
+    st.lastLookup = now;
+    if (cfgYt.youtubeVideoId) {
+      const v = await fetchJson(`${API}/videos?part=liveStreamingDetails&id=${encodeURIComponent(cfgYt.youtubeVideoId)}&key=${key}`);
+      st.liveChatId = v.items?.[0]?.liveStreamingDetails?.activeLiveChatId || null;
+      st.videoId = cfgYt.youtubeVideoId;
+    } else {
+      if (!cfgYt.youtubeChannel) return 'no youtubeChannel in stream-settings.json';
+      if (!st.channel || st.channel.query !== cfgYt.youtubeChannel) st.channel = { query: cfgYt.youtubeChannel, ...(await resolveChannel(key, cfgYt.youtubeChannel)) };
+      const allowSearch = now - (st.lastSearch || 0) > 30 * 60000;
+      if (allowSearch) st.lastSearch = now;
+      const live = await findLive(key, st.channel, allowSearch);
+      st.liveChatId = live?.liveChatId || null;
+      st.videoId = live?.videoId || null;
+    }
     st.pageToken = null;
-    if (!st.liveChatId) return 'no active live chat for that video';
+    if (!st.liveChatId) return 'no live stream with chat found yet';
   }
   let url = `${API}/liveChat/messages?part=snippet,authorDetails&maxResults=2000&liveChatId=${st.liveChatId}&key=${key}`;
   if (st.pageToken) url += `&pageToken=${st.pageToken}`;
@@ -88,7 +133,10 @@ async function pollChat(st, mod, now) {
   try {
     r = await fetchJson(url);
   } catch (err) {
-    if (/HTTP 40[34]/.test(err.message)) st.liveChatId = null; // chat ended: look it up again next time
+    if (/HTTP 40[34]/.test(err.message)) {
+      st.liveChatId = null; // chat ended or stream restarted: look it up again
+      st.lastLookup = 0;
+    }
     throw err;
   }
   const first = !st.pageToken; // don't replay the backlog on the very first poll

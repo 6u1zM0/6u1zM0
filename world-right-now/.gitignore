@@ -6,3 +6,4 @@ dist/
 data-private/
 public/data/*
 !public/data/.gitkeep
+stream-settings.json

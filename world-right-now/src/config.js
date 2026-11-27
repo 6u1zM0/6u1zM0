@@ -136,7 +136,7 @@ export const SOURCES = {
   },
   viewers: {
     // Filled from YouTube live chat "!here <city>" by scripts/sources/viewers.mjs
-    // (needs YT_API_KEY and YT_VIDEO_ID env vars) or by `npm run viewer -- <city>`.
+    // (needs stream-settings.json with the API key and channel) or by `npm run viewer -- <city>`.
     localFile: 'public/data/viewers.json',
     stateFile: 'data-private/viewers-state.json',   // not served, not committed
     moderationFile: 'moderation.json',             // blocked users / cities
@@ -198,7 +198,7 @@ export const VIEWERS = {
   minPopulation: 50000,          // gazetteer: only places at least this big
   perUserCooldownMinutes: 30,    // one placement per viewer per 30 min
   showHours: 24,                 // lights fade out over this window
-  pollSeconds: 60,               // YouTube API quota: keep >= 45 s
+  pollSeconds: 60,               // YouTube API quota (10,000 units/day): chat reads cost ~5 units each
 };
 
 export const TITLE = 'THE WORLD RIGHT NOW';

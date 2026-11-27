@@ -137,11 +137,7 @@ During a closer look the ring, Sun and Moon fade out and come back afterwards. T
 
 - Viewers type `!here Paris` (or `!here Springfield, US`) in the live chat. The city is looked up among the 9,000+ GeoNames places with ≥ 50k people, and a soft gold light appears on the city centre. Lights fade out after 24 h, and the panel shows how many cities are lit.
 - **Moderation:** only gazetteer names are accepted, and no usernames are shown or stored. Authors are kept as salted hashes only, for a 30-minute cooldown per viewer. Moderators or the channel owner can type `!hide <city>` (adds the city to `moderation.json`) or `!viewers off` / `!viewers on`. `VIEWERS.enabled = false` in the config turns the whole feature off.
-- **Connecting the chat:** create a YouTube Data API key (Google Cloud console → APIs → YouTube Data API v3 → Credentials). Then start the server with the key and the live video's id:
-  ```bash
-  YT_API_KEY=your-key YT_VIDEO_ID=the-live-video-id npm run preview
-  ```
-  The default quota (10,000 units a day) allows a poll about every 60 s around the clock, which is `VIEWERS.pollSeconds`. **This chat connection is untested,** because it needs a live broadcast and a key.
+- **Connecting the chat:** put a YouTube Data API key and the channel handle in `stream-settings.json` (copy `stream-settings.example.json`; the file is git-ignored). The current live stream is found automatically from the channel. `npm run check:chat` tests every step. Full walkthrough in [STREAMING.md](STREAMING.md). The free quota (10,000 units a day) covers a chat read every 60 s around the clock. **Not yet tested against a real live chat.**
 - **Testing by hand:** `npm run viewer -- "Tokyo"`
 
 ## Reliability (days unattended)
