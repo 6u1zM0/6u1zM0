@@ -22,7 +22,7 @@ Everything on screen is real, live data:
 | World now: population, births and deaths today | UN World Population Prospects 2024 rates (estimate, computed) | live | estimate |
 | Share of humanity in daylight | GeoNames settlements on a 1° grid (`public/static/popgrid.json`) × live sun position | 1 min | estimate |
 | CO₂ at Mauna Loa, change vs a year ago | NOAA GML daily record | 12 h | 1–2 days |
-| World clocks with day/night marker | the computer's clock | — | live |
+| World clocks with day/night marker (a rotating panel on the left) | the computer's clock | — | live |
 
 The page has no buttons and no UI. It is built for a 24/7 stream left on a TV or monitor: all text is sized relative to the screen height (body text about 19 px at 1080p), and fonts (Space Grotesk, JetBrains Mono) are bundled locally.
 
@@ -117,7 +117,7 @@ Everything a viewer reads is meant to be understood without background knowledge
 | Hourly summary | top of every hour: births, deaths, earthquakes, launches, ISS distance | — | gentle swell |
 | A closer look | every 18–24 min: the day's biggest quake, a storm, a volcano, a launch site, or following the ISS | slow zoom and tilt, ~50 s | — |
 
-During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s (the left column stays on the alerts page while an alert is active), and the disclaimer is a permanent line in the footer.
+During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s: the left column cycles alerts & world numbers → viewers & sky → world clocks (it stays on the alerts page while an alert is active), the right column earthquakes & events → satellites & next launch, and the disclaimer is a permanent line in the footer.
 
 **Preview any moment** from the browser console: `__twrn.director.preview('quake')` (also `'alert'`, `'launch'`, `'iss'`, `'aurora'`, `'hourly'`, `'look'`).
 

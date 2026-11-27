@@ -188,7 +188,7 @@ export const SCENE = {
   cameraDistance: 4.6,          // in Earth radii
   cameraElevationDeg: 18,       // camera tilt above the equator
   cameraFov: 34,
-  globeOffsetY: 30,             // lift the globe this many pixels (at 1080p) to clear the clock bar
+  globeOffsetY: 20,             // lift the globe this many pixels (at 1080p) above the footer
   starCount: 2600,
   pixelRatioCap: 1.5,
 };

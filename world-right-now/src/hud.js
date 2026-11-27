@@ -68,7 +68,7 @@ export function createHud() {
   const els = {
     utcTime: $('utc-time'),
     utcDate: $('utc-date'),
-    clocks: $('clockbar'),
+    clocks: $('clocks'),
     sky: $('sky'),
     quakes: $('quakes'),
     events: $('events'),
@@ -155,12 +155,14 @@ export function createHud() {
   function renderClocks(now) {
     const d = new Date(now);
     els.utcDate.textContent = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} · UNIVERSAL TIME`;
-    els.clocks.innerHTML = fmts
-      .map(({ name, lat, lon, f }) => {
-        const day = sunDot(lat, lon, sun) > -0.0145; // sun above ~-0.83°
-        return `<span class="ck"><span class="sun ${day ? 'day' : 'night'}"></span><span class="city">${esc(name)}</span><span class="num">${f.format(d)}</span></span>`;
-      })
-      .join('');
+    els.clocks.innerHTML =
+      `<div class="h">WORLD CLOCKS<span class="faint small"><span class="sun day"></span> day &nbsp;<span class="sun night"></span> night</span></div>` +
+      fmts
+        .map(({ name, lat, lon, f }) => {
+          const day = sunDot(lat, lon, sun) > -0.0145; // sun above ~-0.83°
+          return `<div class="row clock"><span class="sun ${day ? 'day' : 'night'}"></span><span class="city">${esc(name)}</span><span class="num">${f.format(d)}</span></div>`;
+        })
+        .join('');
   }
 
   // Moon phase icon: lit limb + terminator ellipse
@@ -374,8 +376,7 @@ export function createHud() {
       `<span><i class="dot" style="background:#ff8a7a"></i>Earthquakes</span>` +
       `<span><i class="dot" style="background:#ff8c38"></i>Natural events</span>` +
       `<span><i class="dot" style="background:#b4d8ff"></i>Satellites</span>` +
-      `<span><i class="sw" style="background:rgba(116,220,255,0.45);height:0.1rem"></i>Star patterns</span>` +
-      `<span><span class="sun day"></span><span class="sun night"></span>Day · night</span>`;
+      `<span><i class="sw" style="background:rgba(116,220,255,0.45);height:0.1rem"></i>Star patterns</span>`;
   }
 
   let lastIss = '';

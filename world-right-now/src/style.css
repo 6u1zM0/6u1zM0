@@ -43,7 +43,7 @@ body {
 #ring {
   position: fixed;
   left: 50%;
-  top: calc(50% - 30 * 100vh / 1080); /* SCENE.globeOffsetY */
+  top: calc(50% - 20 * 100vh / 1080); /* SCENE.globeOffsetY */
   width: 92vh;
   height: 92vh;
   transform: translate(-50%, -50%);
@@ -54,7 +54,7 @@ body {
 @keyframes ringspin { to { transform: rotate(360deg); } }
 
 /* columns */
-.col { position: fixed; pointer-events: none; display: flex; flex-direction: column; gap: 0.75rem; top: 2.2rem; bottom: 7.3rem; }
+.col { position: fixed; pointer-events: none; display: flex; flex-direction: column; gap: 0.75rem; top: 2.2rem; bottom: 5.4rem; }
 #col-left { left: 2.4rem; width: 19rem; }
 #col-right { right: 2.4rem; width: 21.5rem; }
 /* rotating pages inside each column */
@@ -92,7 +92,7 @@ body {
 
 /* sound hint (normal browsers only, never in OBS) */
 #audio-hint {
-  position: fixed; left: 50%; bottom: 10.2rem; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 6.6rem; transform: translateX(-50%);
   font-size: 0.85rem; letter-spacing: 0.08em; color: var(--ink); pointer-events: none;
   background: rgba(8, 16, 32, 0.75); border: 1px solid var(--accent-line); border-radius: 0.2rem;
   padding: 0.4rem 0.9rem; opacity: 0; transition: opacity 0.6s;
@@ -158,18 +158,11 @@ body {
 .small { font-size: 0.8rem; }
 .note { font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); white-space: normal; margin-top: 0.3rem; }
 
-/* world clocks: one line along the bottom */
-#clockbar {
-  display: flex; justify-content: center; gap: 0 1.5rem; flex-wrap: nowrap;
-  margin-bottom: 0.65rem; padding: 0.45rem 0 0.5rem;
-  border-top: 1px solid var(--accent-line); border-bottom: 1px solid var(--accent-line);
-  background: linear-gradient(90deg, transparent, rgba(8, 16, 32, 0.5) 15%, rgba(8, 16, 32, 0.5) 85%, transparent);
-  text-shadow: 0 0 0.35rem rgba(0, 0, 0, 0.9);
-}
-#clockbar .ck { display: inline-flex; align-items: baseline; gap: 0.45rem; white-space: nowrap; }
-#clockbar .city { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--ink-2); }
-#clockbar .num { font-size: 1.05rem; color: var(--ink); }
-#clockbar .utc .city { color: var(--accent); }
+/* world clocks panel */
+#clocks .row.clock { line-height: 1.75; }
+#clocks .city { flex: 1 1 auto; font-size: 0.8rem; letter-spacing: 0.16em; color: var(--ink-2); }
+#clocks .num { font-size: 1.15rem; }
+#clocks .h .sun { display: inline-block; vertical-align: -0.05rem; }
 .sun { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: 0 0 auto; align-self: center; }
 .sun.day { background: var(--gold); box-shadow: 0 0 0.4rem rgba(255, 217, 143, 0.6); }
 .sun.night { border: 1.5px solid rgba(150, 180, 255, 0.7); box-sizing: border-box; }
