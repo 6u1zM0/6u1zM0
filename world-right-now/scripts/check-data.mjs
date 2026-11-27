@@ -52,5 +52,29 @@ for (const [name, f, key] of [['Earthquakes (USGS)', 'public/data/quakes.json', 
     add(name, false, 'missing');
   }
 }
+try {
+  const a = await json('public/data/aurora.json');
+  add('Aurora (NOAA OVATION)', true, `forecast ${a.forecast}, max ${a.max}%`);
+} catch {
+  add('Aurora (NOAA OVATION)', false, 'missing');
+}
+try {
+  const f = await json('public/data/spaceflight.json');
+  add('Launches & crew (The Space Devs)', true, `next: ${f.launches[0]?.name || 'none'} at ${f.launches[0]?.net || '-'}; ${f.people ? f.people.length : '?'} people in space`);
+} catch {
+  add('Launches & crew (The Space Devs)', false, 'missing');
+}
+try {
+  const c = await json('public/data/co2.json');
+  add('CO₂ (NOAA Mauna Loa)', true, `${c.ppm} ppm on ${c.date}`);
+} catch {
+  add('CO₂ (NOAA Mauna Loa)', false, 'missing');
+}
+try {
+  const st = await json('public/data/satellites-stats.json');
+  add('Satellite statistics', true, `${st.total} total; LEO ${st.orbits.LEO}, MEO ${st.orbits.MEO}, GEO ${st.orbits.GEO}, elliptic ${st.orbits.HEO}`);
+} catch {
+  add('Satellite statistics', false, 'missing');
+}
 const w = Math.max(...rows.map((r) => r[1].length));
 for (const [ok, name, detail] of rows) console.log(`${ok} ${name.padEnd(w)}  ${detail}`);

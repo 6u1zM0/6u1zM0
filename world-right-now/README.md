@@ -16,6 +16,13 @@ Everything on screen is real, live data:
 | Official alerts, word for word with source, plus the permanent disclaimer | GDACS Orange/Red, NOAA SWPC | 15 min | minutes |
 | Space weather (planetary Kp) | NOAA SWPC | 15 min | 3-hour index |
 | Viewer lights from chat `!here <city>` | YouTube live chat + GeoNames | 1 min | live |
+| Real stars and constellation lines, turned by sidereal time | Hipparcos (XHIP) & IAU lines via d3-celestial (BSD), in `public/static/sky.json` | — | positions are live |
+| Aurora oval (green glow, night side) | NOAA SWPC OVATION | 15 min | 30–90 min forecast |
+| Satellites panel: total, biggest networks, orbit classes, ISS | computed from the CelesTrak file | with the satellite data | — |
+| Next launch countdown, people in space | The Space Devs Launch Library 2 (free tier, ~2 requests/hour) | 30 min / 6 h | minutes |
+| World now: population, births and deaths today | UN World Population Prospects 2024 rates (estimate, computed) | live | estimate |
+| Share of humanity in daylight | GeoNames settlements on a 1° grid (`public/static/popgrid.json`) × live sun position | 1 min | estimate |
+| CO₂ at Mauna Loa, change vs a year ago | NOAA GML daily record | 12 h | 1–2 days |
 | World clocks with day/night marker | the computer's clock | — | live |
 
 The page has no buttons and no UI. It is built for a 24/7 stream left on a TV or monitor: all text is sized relative to the screen height (body text about 19 px at 1080p), and fonts (Space Grotesk, JetBrains Mono) are bundled locally.
@@ -54,6 +61,7 @@ If `npm run setup:clouds` fails (no Python), everything else still works; clouds
 | `npm run check:data` | Status of every layer |
 | `npm run setup:clouds` | Creates `.venv` with `eccodes` + `numpy` for `scripts/fetch_clouds_ecmwf.py` |
 | `npm run viewer -- "Tokyo"` | Lights a city by hand |
+| `node scripts/build-static.mjs` | Rebuilds `public/static/` (star map, population grid); only needed if you change them |
 
 ## How it works
 

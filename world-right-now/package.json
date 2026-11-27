@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "all-the-cities": "^3.1.0",
+    "d3-celestial": "^0.7.35",
     "vite": "^6.0.0"
   }
 }

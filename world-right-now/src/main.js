@@ -6,6 +6,8 @@ import { createSatellites } from './satellites/satellites.js';
 import { createIssLabel } from './satellites/issLabel.js';
 import { createClouds } from './layers/clouds.js';
 import { createSky } from './layers/sky.js';
+import { createStars } from './layers/stars.js';
+import { createAurora } from './layers/aurora.js';
 import { createMusic } from './audio/music.js';
 import { createEvents } from './events.js';
 import { createMarkers } from './layers/markers.js';
@@ -44,35 +46,6 @@ const camera = new THREE.PerspectiveCamera(SCENE.cameraFov, window.innerWidth / 
   if (SCENE.globeOffsetY) camera.setViewOffset(1920, 1080, 0, SCENE.globeOffsetY, 1920, 1080);
 }
 
-// ── subtle stars
-{
-  const n = SCENE.starCount;
-  const pos = new Float32Array(n * 3);
-  const bright = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const z = Math.random() * 2 - 1;
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(1 - z * z);
-    pos.set([r * Math.cos(a) * 80, z * 80, r * Math.sin(a) * 80], i * 3);
-    bright[i] = Math.pow(Math.random(), 4) * 0.8 + 0.08;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('bright', new THREE.BufferAttribute(bright, 1));
-  const m = new THREE.ShaderMaterial({
-    uniforms: { pr: { value: renderer.getPixelRatio() } },
-    vertexShader: `attribute float bright; varying float vB; uniform float pr;
-      void main(){ vB = bright; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_PointSize = (1.0 + bright * 1.6) * pr; }`,
-    fragmentShader: `varying float vB; void main(){ vec2 c = gl_PointCoord - 0.5; float a = exp(-dot(c,c)*14.0) * vB * 0.55; gl_FragColor = vec4(vec3(0.8,0.86,1.0)*a, 1.0); }`,
-    blending: THREE.AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-  });
-  const stars = new THREE.Points(g, m);
-  stars.renderOrder = -1;
-  scene.add(stars);
-}
-
 // ── Earth frame: everything geographic lives in this group, which spins
 const earthFrame = new THREE.Group();
 scene.add(earthFrame);
@@ -85,6 +58,13 @@ const sunDirUniform = earth.uniforms.sunDir;
 
 const clouds = createClouds(sunDirUniform);
 spin.add(clouds.mesh);
+
+const aurora = createAurora(sunDirUniform);
+spin.add(aurora.mesh);
+
+// real stars, turned by sidereal time, in the Earth frame
+const stars = createStars(renderer);
+spin.add(stars.group);
 
 const precip = createPrecipitation(sunDirUniform);
 spin.add(precip.mesh);
@@ -156,6 +136,13 @@ pollJson(SOURCES.naturalEvents.publicPath, PAGE_POLL_SECONDS.naturalEvents, (d) 
   hud.setEvents(list);
 });
 pollJson(SOURCES.precipitation.metaPath, PAGE_POLL_SECONDS.precipitation, (d) => hud.setPrecipTime(d.time));
+pollJson(SOURCES.satelliteStats.publicPath, PAGE_POLL_SECONDS.satelliteStats, (d) => hud.setSatStats(d));
+pollJson(SOURCES.spaceflight.publicPath, PAGE_POLL_SECONDS.spaceflight, (d) => hud.setSpaceflight(d));
+pollJson(SOURCES.co2.publicPath, PAGE_POLL_SECONDS.co2, (d) => hud.setCo2(d));
+fetch(import.meta.env.BASE_URL + 'static/popgrid.json')
+  .then((r) => r.json())
+  .then((d) => hud.setPopCells(d.cells))
+  .catch(() => {});
 pollJson(SOURCES.alerts.publicPath, PAGE_POLL_SECONDS.alerts, (d) => hud.setAlerts(d));
 pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
   const list = Array.isArray(d.viewers) ? d.viewers : [];
@@ -174,6 +161,7 @@ function updateClock(ms) {
   updateSun(ms);
   hud.tick(ms, sunDirUniform.value);
   hud.setIss(sats.issPosition(ms), sunDirUniform.value);
+  hud.setAurora(aurora.info);
   hud.setSky(sub, sky.info);
   if (clouds.info !== shownClouds) {
     shownClouds = clouds.info;
@@ -225,6 +213,8 @@ function frame() {
   sats.update(ms, nowPerf / 1000);
   issLabel.update(sats.issPosition(ms));
   sky.update(ms, sunDirUniform.value);
+  stars.update(ms, nowPerf / 1000);
+  aurora.update(pageSec());
   markers.update(nowPerf / 1000);
   precip.update(pageSec());
   rings.update(pageSec());
@@ -235,4 +225,4 @@ renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => fadeEl.classList.remove('on'));
 
 // Expose a tiny handle for debugging from the console
-window.__twrn = { renderer, music, sats, scene, earth, clouds, sky, markers, rings, hud, debug, spin };
+window.__twrn = { renderer, music, sats, scene, earth, clouds, sky, stars, aurora, markers, rings, hud, debug, spin };

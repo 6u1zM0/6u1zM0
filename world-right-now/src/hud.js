@@ -1,4 +1,4 @@
-import { CLOCKS, DISCLAIMER, VIEWERS } from './config.js';
+import { CLOCKS, DISCLAIMER, VIEWERS, POPULATION } from './config.js';
 import { eventColorCss } from './layers/markers.js';
 import { sunDot } from './astro.js';
 
@@ -73,7 +73,10 @@ export function createHud() {
     events: $('events'),
     alerts: $('alerts'),
     iss: $('iss'),
-    status: $('status'),
+    orbit: $('orbit'),
+    world: $('world'),
+    viewers: $('viewers'),
+    spaceflight: $('spaceflight'),
     legend: $('legend'),
   };
   buildRing($('ring'));
@@ -84,6 +87,13 @@ export function createHud() {
   let viewers = [];
   let precipTime = null;
   let cloudInfo = null;
+  let satStats = null;
+  let launches = [];
+  let people = null;
+  let co2 = null;
+  let popCells = null;
+  let daylightShare = null;
+  let auroraInfo = null;
   let sun = { x: 1, y: 0, z: 0 };
 
   const fmts = CLOCKS.map(([name, tz, lat, lon]) => {
@@ -125,14 +135,24 @@ export function createHud() {
   const fmtLL = (lat, lon) =>
     `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
 
+  function kpRow() {
+    const sw = alerts.spaceWeather;
+    if (!sw) return '';
+    const kp = Number(sw.kp);
+    let bars = '';
+    for (let i = 1; i <= 9; i++) bars += `<i class="${kp >= i - 0.5 ? 'on' : ''}${i >= 5 ? ' storm' : ''}"></i>`;
+    return `<div class="row"><span class="dim">Kp</span><span class="num">${kp.toFixed(1)}</span><span class="kpbar">${bars}</span><span class="grow dim small">${kpLabel(kp)}</span></div>`;
+  }
   let skyKey = '';
   function renderSky(sub, moon) {
     if (!sub || !moon || !moon.moonPhase) return;
     const html =
-      `<div class="h">SUN &amp; MOON</div>` +
+      `<div class="h">SKY</div>` +
       `<div class="row"><span class="sun day"></span><span class="dim">Sun overhead</span><span class="grow"></span><span class="num">${fmtLL(sub.lat, sub.lon)}</span></div>` +
       `<div class="row">${moonIcon(moon.moonIllum, moon.moonPhase.startsWith('Wax') || moon.moonPhase === 'First Quarter')}<span>${esc(moon.moonPhase)}</span><span class="grow"></span><span class="num">${Math.round(moon.moonIllum * 100)}% lit</span></div>` +
-      `<div class="row"><span class="dim small">Moon overhead</span><span class="grow"></span><span class="num dim small">${fmtLL(moon.moonLat, moon.moonLon)}</span></div>`;
+      `<div class="row"><span class="dim small">Moon overhead</span><span class="grow"></span><span class="num dim small">${fmtLL(moon.moonLat, moon.moonLon)}</span></div>` +
+      kpRow() +
+      (auroraInfo && auroraInfo.forecast ? `<div class="row"><i class="dot" style="background:#5dffa0"></i><span class="dim">Aurora chance, max</span><span class="grow"></span><span class="num">${auroraInfo.max}%</span></div>` : '');
     if (html !== skyKey) {
       skyKey = html;
       els.sky.innerHTML = html;
@@ -146,7 +166,7 @@ export function createHud() {
       `<div class="row"><span class="mag ${magClass(q.mag)}">${q.mag.toFixed(1)}</span><span class="grow">${esc(q.place)}</span><span class="when">${ago(q.time, now)}</span></div>`;
     els.quakes.innerHTML =
       `<div class="h">EARTHQUAKES · 24 H<span class="n">${quakes.length}</span></div>` +
-      (quakes.length ? quakes.slice(0, 4).map(row).join('') : '<div class="row dim">No M2.5+ earthquakes reported</div>') +
+      (quakes.length ? quakes.slice(0, 3).map(row).join('') : '<div class="row dim">No M2.5+ earthquakes reported</div>') +
       (strongest ? `<div class="note">Strongest today: <span class="num">M${strongest.mag.toFixed(1)}</span> · ${esc(strongest.place)}</div>` : '');
   }
 
@@ -161,7 +181,7 @@ export function createHud() {
       })
       .join('');
     // non-wildfire events first (wildfires are numerous)
-    const list = [...events.filter((e) => e.category !== 'wildfires'), ...events.filter((e) => e.category === 'wildfires')].slice(0, 3);
+    const list = [...events.filter((e) => e.category !== 'wildfires'), ...events.filter((e) => e.category === 'wildfires')].slice(0, 2);
     els.events.innerHTML =
       `<div class="h">NATURAL EVENTS<span class="n">${events.length}</span></div>` +
       (countLine ? `<div class="counts">${countLine}</div>` : '') +
@@ -182,23 +202,86 @@ export function createHud() {
       `<div class="disclaimer">${esc(DISCLAIMER)}</div>`;
   }
 
-  function renderStatus() {
-    const sw = alerts.spaceWeather;
-    let html = '';
-    if (sw) {
-      const kp = Number(sw.kp);
-      let bars = '';
-      for (let i = 1; i <= 9; i++) bars += `<i class="${kp >= i - 0.5 ? 'on' : ''}${i >= 5 ? ' storm' : ''}"></i>`;
-      html += `<div class="h">SPACE WEATHER</div><div class="row"><span class="dim">Kp index</span><span class="num">${kp.toFixed(1)}</span><span class="kpbar">${bars}</span><span class="grow dim small">${kpLabel(kp)}</span></div>`;
+  // ── viewers
+  function renderViewers() {
+    if (!VIEWERS.enabled) {
+      els.viewers.innerHTML = '';
+      return;
     }
-    if (VIEWERS.enabled) {
-      const names = viewers.slice(0, 3).map((v) => esc(v.name)).join(' · ');
+    const names = viewers.slice(0, 3).map((v) => esc(v.name)).join(' · ');
+    els.viewers.innerHTML =
+      `<div class="h">VIEWERS ON THE MAP<span class="n">${viewers.length}</span></div>` +
+      (names ? `<div class="row"><span class="grow">${names}</span></div>` : '') +
+      `<div class="cta">Type <b>${esc(VIEWERS.command)} your city</b> in chat</div>`;
+  }
+
+  // ── world now: population estimate, births/deaths today, CO2, daylight share
+  const YEAR = 365.2425 * 86400000;
+  const fmtInt = (n) => Math.floor(n).toLocaleString('en-US');
+  function renderWorld(now) {
+    const pop = POPULATION.atReference + ((now - POPULATION.reference) / YEAR) * (POPULATION.birthsPerYear - POPULATION.deathsPerYear);
+    const midnight = Math.floor(now / 86400000) * 86400000;
+    const births = ((now - midnight) / YEAR) * POPULATION.birthsPerYear;
+    const deaths = ((now - midnight) / YEAR) * POPULATION.deathsPerYear;
+    let html =
+      `<div class="h">WORLD NOW<span class="faint small">estimates</span></div>` +
+      `<div class="big">${fmtInt(pop)}</div><div class="sub">PEOPLE ON EARTH</div>` +
+      `<div class="kv" style="margin-top:0.35rem"><span class="dim">Born today (UTC)</span><span class="num">${fmtInt(births)}</span></div>` +
+      `<div class="kv"><span class="dim">Died today (UTC)</span><span class="num">${fmtInt(deaths)}</span></div>`;
+    if (daylightShare != null) html += `<div class="kv"><span class="dim">Living in daylight now</span><span class="num">${Math.round(daylightShare * 100)}%</span></div>`;
+    if (co2) {
+      const diff = co2.yearAgo ? co2.ppm - co2.yearAgo : null;
+      html += `<div class="kv"><span class="dim">CO₂ Mauna Loa</span><span class="num">${co2.ppm.toFixed(1)} ppm${diff != null ? ` <span class="${diff >= 0 ? 'up' : 'dn'} small">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}/yr</span>` : ''}</span></div>`;
+    }
+    els.world.innerHTML = html;
+  }
+  function computeDaylight() {
+    if (!popCells) return;
+    let lit = 0, total = 0;
+    for (const [lat, lon, p] of popCells) {
+      total += p;
+      if (sunDot(lat, lon, sun) > -0.0145) lit += p;
+    }
+    daylightShare = total ? lit / total : null;
+  }
+
+  // ── in orbit
+  function renderOrbit() {
+    if (!satStats) return;
+    const top = satStats.networks.slice(0, 5);
+    const max = top[0]?.count || 1;
+    const rows = top
+      .map((n) => `<div class="netrow"><span>${esc(n.name)}</span><span class="bar"><i style="width:${Math.max(2, (n.count / max) * 100).toFixed(1)}%"></i></span><span class="num">${n.count.toLocaleString('en-US')}</span></div>`)
+      .join('');
+    const o = satStats.orbits;
+    els.orbit.innerHTML =
+      `<div class="h">SATELLITES IN ORBIT<span class="n">${satStats.total.toLocaleString('en-US')}</span></div>` +
+      rows +
+      `<div class="netrow faint"><span>others</span><span></span><span class="num">${(satStats.total - top.reduce((s2, n) => s2 + n.count, 0)).toLocaleString('en-US')}</span></div>` +
+      `<div class="orbits"><span><b>${o.LEO.toLocaleString('en-US')}</b>LOW</span><span><b>${o.MEO}</b>MEDIUM</span><span><b>${o.GEO}</b>GEOSTAT.</span><span><b>${o.HEO}</b>ELLIPTIC</span></div>`;
+  }
+
+  // ── spaceflight
+  function countdown(ms) {
+    const neg = ms < 0;
+    let s2 = Math.abs(Math.floor(ms / 1000));
+    const d = Math.floor(s2 / 86400); s2 -= d * 86400;
+    const h = Math.floor(s2 / 3600); s2 -= h * 3600;
+    const m = Math.floor(s2 / 60); s2 -= m * 60;
+    return `T${neg ? '−' : '+'}${d ? d + 'd ' : ''}${pad2(h)}:${pad2(m)}:${pad2(s2)}`;
+  }
+  function renderSpaceflight(now) {
+    const next = launches.find((l) => Date.parse(l.net) > now - 30 * 60000);
+    let html = `<div class="h">NEXT LAUNCH${people ? `<span class="faint small">${people.length} people in space</span>` : ''}</div>`;
+    if (next) {
+      const t = Date.parse(next.net);
+      const approx = next.precision && !/SEC|MIN/i.test(next.precision);
       html +=
-        `<div class="h" style="margin-top:0.7rem">VIEWERS ON THE MAP<span class="n">${viewers.length}</span></div>` +
-        (names ? `<div class="row"><span class="grow">${names}</span></div>` : '') +
-        `<div class="cta">Type <b>${esc(VIEWERS.command)} your city</b> in chat to light it up</div>`;
-    }
-    els.status.innerHTML = html;
+        `<div class="row"><span class="countdown">${countdown(now - t)}</span>${approx ? '<span class="faint small">approx.</span>' : ''}<span class="grow"></span><span class="tag ${/Go/i.test(next.status) ? 'lit' : 'shadow'}">${esc(next.status.toUpperCase() || 'TBD')}</span></div>` +
+        `<div class="launch-name">${esc(next.name)}</div>` +
+        `<div class="launch-name dim small">${esc(next.pad)}</div>`;
+    } else html += '<div class="row dim">No launch scheduled in the feed</div>';
+    els.spaceflight.innerHTML = html;
   }
 
   function renderLegend() {
@@ -211,10 +294,12 @@ export function createHud() {
       `<span><i class="sw" style="background:#f4f8ff;box-shadow:0 0 0.3rem #fff"></i>Snow</span>` +
       (precipTime ? `<span class="faint">(rain &amp; snow as of ${t(precipTime)})</span>` : '') +
       `<span><i class="sw" style="background:rgba(235,240,250,0.55)"></i>Clouds${cloudInfo?.satTime ? ' · satellites ' + t(cloudInfo.satTime) : ''}</span>` +
+      `<span><i class="dot" style="background:#5dffa0"></i>Aurora</span>` +
       `<span><i class="dot" style="background:#ffd98f"></i>ISS &amp; viewers</span>` +
       `<span><i class="dot" style="background:#ff8a7a"></i>Earthquakes</span>` +
       `<span><i class="dot" style="background:#ff8c38"></i>Wildfires &amp; events</span>` +
-      `<span><i class="dot" style="background:#b4d8ff"></i>Satellites</span>`;
+      `<span><i class="dot" style="background:#b4d8ff"></i>Satellites</span>` +
+      `<span><i class="sw" style="background:rgba(116,220,255,0.45);height:0.1rem"></i>Constellations</span>`;
   }
 
   let lastIss = '';
@@ -229,8 +314,7 @@ export function createHud() {
       const lit = !(s < 0 && r * r - s * s < 1); // outside Earth's shadow cylinder
       const fmt = (v, pos, neg) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? pos : neg}`;
       html =
-        `<div class="h">SPACE STATION · ISS<span class="tag ${lit ? 'lit' : 'shadow'}">${lit ? 'SUNLIT' : 'IN SHADOW'}</span></div>` +
-        `<div class="row"><span class="coords">${fmt(lat, 'N', 'S')} ${fmt(lon, 'E', 'W')}</span><span class="grow"></span><span class="num dim">${alt} km · 27,600 km/h</span></div>`;
+        `<div class="row"><span class="tag lit" style="border-color:rgba(255,217,143,0.5)">ISS</span><span class="num">${fmt(lat, 'N', 'S')} ${fmt(lon, 'E', 'W')}</span><span class="grow"></span><span class="num dim">${alt} km</span><span class="tag ${lit ? 'lit' : 'shadow'}">${lit ? 'SUNLIT' : 'SHADOW'}</span></div>`;
     }
     if (html !== lastIss) {
       lastIss = html;
@@ -244,8 +328,13 @@ export function createHud() {
   return {
     setQuakes(q) { quakes = q; renderQuakes(Date.now()); },
     setEvents(e) { events = e; renderEvents(); },
-    setAlerts(a) { alerts = { items: a.items || [], spaceWeather: a.spaceWeather || null }; renderAlerts(Date.now()); renderStatus(); },
-    setViewers(v) { viewers = v; renderStatus(); },
+    setAlerts(a) { alerts = { items: a.items || [], spaceWeather: a.spaceWeather || null }; renderAlerts(Date.now()); skyKey = ''; },
+    setViewers(v) { viewers = v; renderViewers(); },
+    setSatStats(st) { satStats = st; renderOrbit(); },
+    setSpaceflight(d) { launches = d.launches || []; people = d.people || null; renderSpaceflight(Date.now()); },
+    setCo2(d) { co2 = d; renderWorld(Date.now()); },
+    setPopCells(c) { popCells = c; computeDaylight(); renderWorld(Date.now()); },
+    setAurora(a) { auroraInfo = a; skyKey = ''; },
     setPrecipTime(t) { precipTime = t; renderLegend(); },
     setCloudInfo(c) { cloudInfo = c; renderLegend(); },
     setSky: renderSky,
@@ -257,6 +346,8 @@ export function createHud() {
       if (s !== lastSecond) {
         lastSecond = s;
         renderUtc(now);
+        renderWorld(now);
+        renderSpaceflight(now);
       }
       const m = Math.floor(now / 60000);
       if (m === lastMinute) return;
@@ -264,6 +355,8 @@ export function createHud() {
       renderClocks(now);
       renderQuakes(now);
       renderAlerts(now);
+      computeDaylight();
+      renderViewers();
     },
   };
 }

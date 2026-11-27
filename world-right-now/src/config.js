@@ -101,6 +101,37 @@ export const SOURCES = {
     keepHours: 24,
     credit: 'Space weather: NOAA SWPC',
   },
+  aurora: {
+    // NOAA SWPC OVATION model: probability of visible aurora, 1° grid, ~30-90 min ahead
+    url: 'https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',
+    localFile: 'public/data/aurora.bin',
+    metaFile: 'public/data/aurora.json',
+    publicPath: 'data/aurora.bin',
+    metaPath: 'data/aurora.json',
+    refreshMinutes: 15,
+    credit: 'Aurora: NOAA SWPC OVATION',
+  },
+  spaceflight: {
+    // The Space Devs Launch Library 2, free tier (15 requests/hour max: we use ~2)
+    launchesUrl: 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=10&mode=normal&hide_recent_previous=true',
+    astronautsUrl: 'https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&limit=100&mode=normal',
+    localFile: 'public/data/spaceflight.json',
+    publicPath: 'data/spaceflight.json',
+    refreshMinutes: 30,
+    astronautsEveryHours: 6,
+    credit: 'Launches: The Space Devs',
+  },
+  co2: {
+    url: 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_daily_mlo.csv',
+    localFile: 'public/data/co2.json',
+    publicPath: 'data/co2.json',
+    refreshMinutes: 12 * 60,
+    credit: 'CO₂: NOAA GML Mauna Loa',
+  },
+  satelliteStats: {
+    localFile: 'public/data/satellites-stats.json',
+    publicPath: 'data/satellites-stats.json',
+  },
   alerts: {
     // merged GDACS + NOAA SWPC output that the page reads
     localFile: 'public/data/alerts.json',
@@ -127,11 +158,25 @@ export const PAGE_POLL_SECONDS = {
   clouds: 300,
   alerts: 120,
   viewers: 30,
+  aurora: 300,
+  spaceflight: 300,
+  co2: 3600,
+  satelliteStats: 1800,
+};
+
+// World population estimate (UN World Population Prospects 2024, medium variant).
+// The counters are computed from these rates, not live measurements.
+export const POPULATION = {
+  reference: Date.UTC(2026, 6, 1),   // 1 July 2026
+  atReference: 8_300_000_000,        // ≈ WPP 2024 estimate for mid-2026
+  birthsPerYear: 132_000_000,
+  deathsPerYear: 62_000_000,
 };
 
 export const CREDIT_LINE =
   'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Clouds: GOES/Himawari via NASA GIBS, ECMWF open data (CC BY 4.0) · ' +
-  'Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather: NOAA SWPC · Places: GeoNames';
+  'Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather & aurora: NOAA SWPC · CO₂: NOAA GML · ' +
+  'Launches: The Space Devs · Stars: Hipparcos · Population: UN WPP 2024 est., GeoNames';
 
 export const DISCLAIMER = 'Not an official warning service: follow your local authorities';
 
