@@ -33,27 +33,6 @@ export const SOURCES = {
     maxWidth: 8192,
     credit: 'NASA Black Marble',
   },
-  clouds: {
-    // Observed: geostationary infrared from NASA GIBS (10-min imagery)
-    irUrl:
-      'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0' +
-      '&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=4096&HEIGHT=2048&FORMAT=image/png&TRANSPARENT=TRUE',
-    satellites: [
-      { id: 'GOES-East', layer: 'GOES-East_ABI_Band13_Clean_Infrared', lon: -75.2, file: 'public/data/ir_goes_east.png', path: 'data/ir_goes_east.png' },
-      { id: 'GOES-West', layer: 'GOES-West_ABI_Band13_Clean_Infrared', lon: -137.2, file: 'public/data/ir_goes_west.png', path: 'data/ir_goes_west.png' },
-      { id: 'Himawari', layer: 'Himawari_AHI_Band13_Clean_Infrared', lon: 140.7, file: 'public/data/ir_himawari.png', path: 'data/ir_himawari.png' },
-    ],
-    // Model fill where those satellites don't look (Europe, Africa, Middle East)
-    colormapUrl: 'https://gibs.earthdata.nasa.gov/colormaps/v1.3/Clean_Longwave_Infrared_Window_Band.xml',
-    imageFile: 'public/data/clouds.png',   // the merged result the page shows
-    imagePath: 'data/clouds.png',
-    modelFile: 'public/data/clouds_model.bin',
-    modelPath: 'data/clouds_model.bin',
-    metaFile: 'public/data/clouds.json',
-    metaPath: 'data/clouds.json',
-    refreshMinutes: 20,           // 3 × ~4.5 MB images per refresh (~40 MB/hour)
-    credit: 'Clouds: NASA GIBS (GOES, Himawari) & ECMWF',
-  },
 
   // ── Live feeds. All are fetched by the Node refresher (scripts/refresh-data.mjs,
   // also run automatically by `npm run dev` / `npm run preview`) into
@@ -155,7 +134,6 @@ export const PAGE_POLL_SECONDS = {
   quakes: 60,
   naturalEvents: 300,
   precipitation: 600,
-  clouds: 300,
   alerts: 120,
   viewers: 30,
   aurora: 300,
@@ -174,8 +152,7 @@ export const POPULATION = {
 };
 
 export const CREDIT_LINE =
-  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Clouds: GOES/Himawari via NASA GIBS, ECMWF open data (CC BY 4.0) · ' +
-  'Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather & aurora: NOAA SWPC · CO₂: NOAA GML · ' +
+  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather & aurora: NOAA SWPC · CO₂: NOAA GML · ' +
   'Launches: The Space Devs · Stars: Hipparcos · Population: UN WPP 2024 est., GeoNames';
 
 export const DISCLAIMER = 'Not an official warning service: follow your local authorities';

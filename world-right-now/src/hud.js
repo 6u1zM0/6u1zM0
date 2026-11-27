@@ -86,7 +86,6 @@ export function createHud() {
   let alerts = { items: [], spaceWeather: null };
   let viewers = [];
   let precipTime = null;
-  let cloudInfo = null;
   let satStats = null;
   let launches = [];
   let people = null;
@@ -293,7 +292,6 @@ export function createHud() {
       `<span><i class="sw rain"></i>Rain light → heavy</span>` +
       `<span><i class="sw" style="background:#f4f8ff;box-shadow:0 0 0.3rem #fff"></i>Snow</span>` +
       (precipTime ? `<span class="faint">(rain &amp; snow as of ${t(precipTime)})</span>` : '') +
-      `<span><i class="sw" style="background:rgba(235,240,250,0.55)"></i>Clouds${cloudInfo?.satTime ? ' · satellites ' + t(cloudInfo.satTime) : ''}</span>` +
       `<span><i class="dot" style="background:#5dffa0"></i>Aurora</span>` +
       `<span><i class="dot" style="background:#ffd98f"></i>ISS &amp; viewers</span>` +
       `<span><i class="dot" style="background:#ff8a7a"></i>Earthquakes</span>` +
@@ -336,7 +334,6 @@ export function createHud() {
     setPopCells(c) { popCells = c; computeDaylight(); renderWorld(Date.now()); },
     setAurora(a) { auroraInfo = a; skyKey = ''; },
     setPrecipTime(t) { precipTime = t; renderLegend(); },
-    setCloudInfo(c) { cloudInfo = c; renderLegend(); },
     setSky: renderSky,
     setIss: renderIss,
     /** call once per second with the current sun direction (Earth frame) */

@@ -4,7 +4,6 @@ import { subSolarPoint, latLonToVec } from './astro.js';
 import { createEarth } from './earth.js';
 import { createSatellites } from './satellites/satellites.js';
 import { createIssLabel } from './satellites/issLabel.js';
-import { createClouds } from './layers/clouds.js';
 import { createSky } from './layers/sky.js';
 import { createStars } from './layers/stars.js';
 import { createAurora } from './layers/aurora.js';
@@ -55,9 +54,6 @@ earthFrame.add(spin);
 const earth = createEarth(renderer);
 spin.add(earth.group);
 const sunDirUniform = earth.uniforms.sunDir;
-
-const clouds = createClouds(sunDirUniform);
-spin.add(clouds.mesh);
 
 const aurora = createAurora(sunDirUniform);
 spin.add(aurora.mesh);
@@ -153,7 +149,6 @@ pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
 // ── clock (once per second, no per-frame DOM work)
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
 let lastSecond = -1;
-let shownClouds = null;
 function updateClock(ms) {
   const s = Math.floor(ms / 1000);
   if (s === lastSecond) return;
@@ -163,10 +158,6 @@ function updateClock(ms) {
   hud.setIss(sats.issPosition(ms), sunDirUniform.value);
   hud.setAurora(aurora.info);
   hud.setSky(sub, sky.info);
-  if (clouds.info !== shownClouds) {
-    shownClouds = clouds.info;
-    hud.setCloudInfo(shownClouds);
-  }
   events.check(sunDirUniform.value, sats.issPosition(ms));
 }
 
@@ -225,4 +216,4 @@ renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => fadeEl.classList.remove('on'));
 
 // Expose a tiny handle for debugging from the console
-window.__twrn = { renderer, music, sats, scene, earth, clouds, sky, stars, aurora, markers, rings, hud, debug, spin };
+window.__twrn = { renderer, music, sats, scene, earth, sky, stars, aurora, markers, rings, hud, debug, spin };

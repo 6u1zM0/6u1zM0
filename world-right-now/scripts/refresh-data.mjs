@@ -14,13 +14,12 @@ import { events } from './sources/events.mjs';
 import { precip } from './sources/precip.mjs';
 import { alerts } from './sources/alerts.mjs';
 import { viewers } from './sources/viewers.mjs';
-import { clouds } from './sources/clouds.mjs';
 import { aurora } from './sources/aurora.mjs';
 import { spaceflight } from './sources/spaceflight.mjs';
 import { co2 } from './sources/co2.mjs';
 import { satstats } from './sources/satstats.mjs';
 
-export const ALL_SOURCES = [satellites, quakes, events, precip, alerts, viewers, clouds, aurora, spaceflight, co2, satstats];
+export const ALL_SOURCES = [satellites, quakes, events, precip, alerts, viewers, aurora, spaceflight, co2, satstats];
 const lastFailure = new Map();
 let running = false;
 

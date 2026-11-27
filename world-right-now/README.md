@@ -1,6 +1,6 @@
 # The World Right Now
 
-An ambient 24/7 globe for a YouTube live stream. A slowly turning Earth shows the real day/night line for the current UTC time, with city lights coming on at dusk. Live clouds, rain and snow drift over it, about 17,000 satellites are propagated live from CelesTrak orbits, the Sun and the Moon travel around it in their true directions, and a quiet generative music layer plays on top of Ludo's own tracks.
+An ambient 24/7 globe for a YouTube live stream. A slowly turning Earth shows the real day/night line for the current UTC time, with city lights coming on at dusk. Live rain and snow drift over it, about 17,000 satellites are propagated live from CelesTrak orbits, the Sun and the Moon travel around it in their true directions, and a quiet generative music layer plays on top of Ludo's own tracks.
 
 Everything on screen is real, live data:
 
@@ -9,7 +9,6 @@ Everything on screen is real, live data:
 | Earth by day / city lights by night | NASA Blue Marble NG / Black Marble (8192×4096, in the repo) | — | — |
 | ~17,000 satellites, ISS with label and path | CelesTrak (OMM), propagated live with satellite.js | 4 h | positions are live |
 | Rain and snow veil | NASA GPM IMERG half-hourly, via GIBS | 30 min | 5–8 h behind (newest global satellite estimate; time shown on screen) |
-| Clouds | GOES-East, GOES-West, Himawari infrared via NASA GIBS; ECMWF open-data total cloud cover where those satellites don't see (Europe, Africa, Middle East) | 20 min (about 40 MB/hour of downloads) | satellites ~30–60 min; model: forecast step closest to now |
 | Sun & Moon on the ring around the globe, with the Moon's real phase | computed (solar and lunar position formulas) | live | live |
 | Earthquakes: dots, rings for the last 6 h, a burst and low note for new ones | USGS, M2.5+ past day | 5 min | minutes |
 | Natural events (wildfires, storms, volcanoes, ice…) | NASA EONET | 1 h | hours |
@@ -34,7 +33,6 @@ One-time setup:
 ```bash
 cd world-right-now
 npm install
-npm run setup:clouds   # Python tools for decoding ECMWF cloud data (uses the Mac's python3)
 npm run fetch:all      # every live feed (~1 min); the NASA textures are already in the repo
 npm run check:data     # shows each layer with ✔/✘ and how fresh it is
 ```
@@ -48,18 +46,15 @@ npm run preview        # http://localhost:4173
 
 While `preview` (or `npm run dev`) runs, it keeps every data file in `public/data/` fresh. Each feed has its own interval, and CelesTrak is never fetched more than once every 4 h. A failed fetch keeps the last good file and retries later. The page only reads these local files and never shows an error. To refresh by hand: `npm run fetch:data` (add `--force` to refresh everything now).
 
-If `npm run setup:clouds` fails (no Python), everything else still works; clouds then come from the satellites only, with a gap over Europe and Africa. `check:data` will say so.
-
 **Audio:** in OBS the generative layer starts by itself. In a normal browser, press **S** once.
 
 ### Data scripts
 
 | Script | What it does |
 |---|---|
-| `npm run fetch:data` | `scripts/refresh-data.mjs`: refreshes satellites, quakes, events, precipitation, alerts, viewers and clouds (one module each in `scripts/sources/`) |
+| `npm run fetch:data` | `scripts/refresh-data.mjs`: refreshes satellites, quakes, events, precipitation, alerts, viewers, aurora, launches, CO₂ and satellite statistics (one module each in `scripts/sources/`) |
 | `npm run fetch:textures` | Re-downloads the NASA textures (only needed if you delete them). Tries NASA's image server first, then NASA GIBS |
 | `npm run check:data` | Status of every layer |
-| `npm run setup:clouds` | Creates `.venv` with `eccodes` + `numpy` for `scripts/fetch_clouds_ecmwf.py` |
 | `npm run viewer -- "Tokyo"` | Lights a city by hand |
 | `node scripts/build-static.mjs` | Rebuilds `public/static/` (star map, population grid); only needed if you change them |
 
@@ -75,7 +70,6 @@ src/
     satWorker.js         satellite.js SGP4 in a Web Worker (json2satrec on OMM)
     satellites.js        points + short trails, GPU extrapolation between worker ticks
   layers/
-    clouds.js            merged satellite + model clouds
     precip.js            rain & snow
     sky.js               Sun & Moon on the ring
     markers.js, rings.js quakes, events, viewer lights
@@ -89,7 +83,7 @@ scripts/
 - **Sun and terminator:** the sub-solar point is computed from the real UTC time. The Earth shader blends Blue Marble and Black Marble with a soft twilight band. Lights fade in when the sun is about 2° to 12° below the horizon.
 - **Rotation:** one turn every 4 minutes (`SCENE.rotationPeriodSeconds`). The angle comes from the wall clock, so a reload continues where it left off. The spin is for display only. Geography, sun and satellites stay correct relative to each other.
 - **Satellites:** the worker propagates every object at two instants (now and now + 4 s) every 2 s. The vertex shader extrapolates linearly in between, which is accurate to well under a pixel. Satellites in Earth's shadow are dimmed. The ISS is drawn as a bright point with a halo and ring and an "ISS" label. A thin fading line shows its path for the next ~95 minutes, and a panel line gives its position, altitude and whether it is in sunlight. Size, label and path length are set in `SATELLITES` in the config. Tiangong is drawn slightly larger and warmer. With about 12k objects, a tick costs about 70 ms of worker time every 2 s, and the main thread does almost nothing.
-- **Clouds:** `scripts/sources/clouds.mjs` fetches the newest 10-minute infrared image from each geostationary satellite and decodes it to cloud-top temperature with GIBS's published colour map. It then merges them, weighting each pixel by how directly a satellite sees it, and fills the rest with ECMWF total cloud cover from `scripts/fetch_clouds_ecmwf.py`. The result is one 4096×2048 grey image (about 10 km per pixel), `public/data/clouds.png`. The shader adds fine static edge detail and a light relief toward the Sun, and shows it white by day and faint blue-grey by night. Rain is fetched at NASA's native 0.1° grid and drawn with bicubic smoothing. EUMETSAT's Meteosat would cover Europe and Africa with real observations, but its licence for a monetised stream hasn't been checked yet, so the model fills that region for now.
+- **Rain:** fetched at NASA IMERG's native 0.1° grid and drawn with bicubic smoothing and fine static edge detail.
 - **Sun & Moon:** `src/layers/sky.js` places both on the HUD ring in their true on-screen direction, from the real sub-solar and sub-lunar points. The Moon is a small sphere lit to show its real phase. Each fades out when it is behind the viewer.
 - **Rain:** the refresher asks GIBS for the newest half-hourly IMERG image, walking back 30 minutes at a time. The shader turns the radar-style palette into pale blue (rain) and white (snow), and the legend shows the image time.
 - **Panels:** `src/hud.js`. The DOM is updated once a second (UTC clock, ISS line), once a minute (world clocks, relative times), or when a data file changes. Never per frame.
@@ -109,7 +103,7 @@ scripts/
 
 - All geometries, buffers and synths are created once. Per frame, only uniforms and pre-allocated arrays are updated. Satellite buffers are shuttled to and from the worker as transferables, so no per-tick arrays are allocated.
 - Soak test with every layer on and all real data (headless Chromium, 16,935 CelesTrak satellites, live feeds, audio on): the JS heap stayed flat at 13.4 MB over 2.5 min, and WebGL geometry and texture counts stayed constant. Propagating all satellites costs about 67 ms of worker time every 2 s. The panels are re-rendered only when data changes or once a minute, never per frame.
-- Failed fetches (textures, orbits, clouds, rain, feeds) keep the last good data and retry later. Errors go to the console only, never to the screen.
+- Failed fetches (textures, orbits, rain, feeds) keep the last good data and retry later. Errors go to the console only, never to the screen.
 - Safety nets: a full page reload every 6 h (plus 0–10 min jitter) behind a 2.5 s fade to black, and an automatic reload if the WebGL context is lost.
 - Audio: the context is resumed automatically if the OS suspends it. A compressor and limiter sit before the master volume. In testing, with every event sound firing at once, the output peaked about 30 dB below full scale at the previous master setting (‑14 dB). The default is now ‑10 dB.
 

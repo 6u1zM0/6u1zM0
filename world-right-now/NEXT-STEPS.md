@@ -1,7 +1,7 @@
 # Next steps
 
 ## Done
-- Real wind (ECMWF open data via `scripts/fetch_wind.py`), real half-hourly precipitation, real NASA textures in the repo, TV-readable HUD redesign.
+- Real half-hourly precipitation, real NASA textures in the repo, TV-readable HUD redesign, real stars, aurora, launches, world counters. (Wind and clouds were tried and removed as too busy.)
 - Earthquakes (USGS), natural events (NASA EONET), precipitation (NASA IMERG), official alerts (GDACS + NOAA SWPC, word for word, with the disclaimer), Kp index, world clocks, and viewer lights from `!here <city>`.
 
 ## 2. Viewer chat: go live
@@ -19,11 +19,9 @@
 - For hosting, add a GitHub Action that runs `npm run fetch:data` on a schedule and deploys, so the hosted page has fresh feeds without the laptop fetching anything. While the stream runs from `npm run preview` on the laptop, this is not needed.
 
 ## Licences before monetising
-- Wind (ECMWF open data): CC BY 4.0, credited on screen. ✔
 - NASA Blue Marble / Black Marble: credit NASA, with no logo and no implied endorsement. ✔
 - CelesTrak: email to confirm streaming and monetised use before switching ads on.
 - The Space Devs (launches, people in space): their API page says all data is free for everyone up to 15 requests/hour (we use ~2) and states no commercial restriction, but has no terms page. Email them, and consider their Patreon, before monetising.
-- EUMETSAT Meteosat: licence for monetised use not yet checked. Until it is, Europe/Africa clouds come from the ECMWF model.
 - Stars: Hipparcos data and IAU constellation lines via d3-celestial (BSD-3), credited on screen.
 - USGS: public domain.
 - Leave NASA SDO live sun imagery out of the monetised stream.

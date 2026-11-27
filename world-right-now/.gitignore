@@ -6,4 +6,3 @@ dist/
 data-private/
 public/data/*
 !public/data/.gitkeep
-.venv/

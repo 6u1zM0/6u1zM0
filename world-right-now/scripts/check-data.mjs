@@ -37,13 +37,6 @@ try {
 } catch {
   add('Precipitation (NASA IMERG)', false, 'missing');
 }
-try {
-  const c = await json('public/data/clouds.json');
-  const sats = Object.entries(c.sats || {}).map(([id, v]) => `${id} ${v.time.slice(11, 16)}`).join(', ');
-  add('Clouds (satellites + ECMWF)', !!c.image, `satellites: ${sats || 'none'}; model fill: ${c.model ? 'valid ' + c.model.validTime : 'missing: run npm run setup:clouds'}`);
-} catch {
-  add('Clouds (satellites + ECMWF)', false, 'missing: npm run fetch:data');
-}
 for (const [name, f, key] of [['Earthquakes (USGS)', 'public/data/quakes.json', 'quakes'], ['Natural events (NASA EONET)', 'public/data/events.json', 'events'], ['Alerts (GDACS + NOAA)', 'public/data/alerts.json', 'items'], ['Viewer lights', 'public/data/viewers.json', 'viewers']]) {
   try {
     const d = await json(f);
