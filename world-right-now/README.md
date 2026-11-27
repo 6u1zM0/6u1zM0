@@ -58,6 +58,17 @@ While `preview` (or `npm run dev`) runs, it keeps every data file in `public/dat
 | `npm run viewer -- "Tokyo"` | Lights a city by hand |
 | `node scripts/build-static.mjs` | Rebuilds `public/static/` (star map, population grid); only needed if you change them |
 
+## Updating the Mac
+
+From the `world-right-now` folder, stop the preview (Ctrl + C), then:
+
+```bash
+npm run update
+npm run preview
+```
+
+`update` throws away the local copy of `package-lock.json` that npm sometimes rewrites, pulls the latest code, installs exact versions with `npm ci` (which never rewrites the lock file), and rebuilds.
+
 ## How it works
 
 ```
