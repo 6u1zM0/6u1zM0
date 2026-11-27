@@ -17,6 +17,7 @@ import { pollJson } from './data/poll.js';
 import { createFocus } from './layers/focus.js';
 import { createCameraDirector } from './cameraDirector.js';
 import { createDirector } from './director.js';
+import { loadPlaces } from './places.js';
 import './style.css';
 
 // Never show an error on screen: log only.
@@ -127,6 +128,7 @@ const inObs = typeof window.obsstudio !== 'undefined';
 })();
 
 // ── live feeds (local files kept fresh by the Node refresher)
+loadPlaces();
 const hud = createHud();
 const issSub = { lat: 0, lon: 0 };
 function issSubpoint() {

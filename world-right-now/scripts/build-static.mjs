@@ -4,6 +4,7 @@
 //
 //  sky.json     5,000 naked-eye stars (Hipparcos/XHIP via d3-celestial) and the
 //               IAU constellation lines: [ra, dec] in degrees
+//  places.json cities ≥100k people, to describe positions as "near Lima, Peru"
 //  popgrid.json world settlements (GeoNames via all-the-cities) summed on a 1°
 //               grid: used to estimate how much of humanity is in daylight
 import { createRequire } from 'node:module';
@@ -44,5 +45,15 @@ async function popgrid() {
   console.log(`popgrid.json: ${out.length} cells`);
 }
 
+async function places() {
+  const cities = require('all-the-cities');
+  const big = cities
+    .filter((c) => c.population >= 100000)
+    .map((c) => [c.name, c.country, round(c.loc.coordinates[1], 2), round(c.loc.coordinates[0], 2), Math.round(c.population / 1000)]);
+  await writeAtomic('public/static/places.json', JSON.stringify({ source: 'GeoNames cities ≥100,000 people (all-the-cities); [name, country code, lat, lon, population/1000]', places: big }));
+  console.log(`places.json: ${big.length} cities`);
+}
+
 await sky();
 await popgrid();
+await places();

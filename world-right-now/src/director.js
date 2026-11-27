@@ -1,4 +1,5 @@
 import { CLOCKS, POPULATION, DIRECTOR } from './config.js';
+import { describePlace } from './places.js';
 
 // Watches the live data and turns real moments into gentle on-screen events:
 // a short pop-up message, a highlight ring on the globe, a sound, and now and
@@ -69,14 +70,14 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
   function pickMoment(now) {
     const c = [];
     const bigQuake = quakes.filter((q) => now - q.time < 6 * 3600000 && q.mag >= 4.5).sort((a, b) => b.mag - a.mag)[0];
-    if (bigQuake) c.push({ kind: 'look', label: 'A CLOSER LOOK', title: `M${bigQuake.mag.toFixed(1)} earthquake`, sub: `${bigQuake.place} · ${hhmm(bigQuake.time)}`, lat: bigQuake.lat, lon: bigQuake.lon, color: [1, 0.55, 0.45] });
+    if (bigQuake) c.push({ kind: 'look', label: 'A CLOSER LOOK', title: `Magnitude ${bigQuake.mag.toFixed(1)} earthquake`, sub: `${bigQuake.place} · today at ${hhmm(bigQuake.time)} · the strongest in the last 6 hours`, lat: bigQuake.lat, lon: bigQuake.lon, color: [1, 0.55, 0.45] });
     for (const cat of ['severeStorms', 'volcanoes', 'floods']) {
       const e = events.find((x) => x.category === cat);
-      if (e) c.push({ kind: 'look', label: 'A CLOSER LOOK', title: e.title, sub: 'Natural event tracked by NASA EONET', lat: e.lat, lon: e.lon, color: cat === 'volcanoes' ? [1, 0.4, 0.3] : [0.55, 0.85, 1] });
+      if (e) c.push({ kind: 'look', label: 'A CLOSER LOOK', title: e.title, sub: `${describePlace(e.lat, e.lon).replace(/^./, (c) => c.toUpperCase())} · tracked by NASA`, lat: e.lat, lon: e.lon, color: cat === 'volcanoes' ? [1, 0.4, 0.3] : [0.55, 0.85, 1] });
     }
     const soon = launches.find((l) => l.padLat != null && Date.parse(l.net) - now < 3 * 3600000 && Date.parse(l.net) > now);
-    if (soon) c.push({ kind: 'look', label: 'A CLOSER LOOK', title: `Launch site: ${soon.pad}`, sub: `${soon.name} · ${hhmm(Date.parse(soon.net))}`, lat: soon.padLat, lon: soon.padLon, color: [1, 0.85, 0.55] });
-    c.push({ kind: 'look', label: 'A CLOSER LOOK', title: 'Following the International Space Station', sub: '~420 km up · one orbit every 92 minutes', follow: issSubpoint, color: [1, 0.88, 0.6], sizeDeg: 4 });
+    if (soon) c.push({ kind: 'look', label: 'A CLOSER LOOK', title: `Launch site: ${String(soon.pad).replace("People's Republic of China", 'China')}`, sub: `${String(soon.name).split(' | ')[0]} rocket · liftoff planned at ${hhmm(Date.parse(soon.net))}`, lat: soon.padLat, lon: soon.padLon, color: [1, 0.85, 0.55] });
+    c.push({ kind: 'look', label: 'A CLOSER LOOK', title: 'Following the International Space Station', sub: 'About 420 km up · it circles the Earth every 92 minutes', follow: issSubpoint, color: [1, 0.88, 0.6], sizeDeg: 4 });
     const pickItem = c[momentIndex % c.length];
     momentIndex++;
     if (pickItem.follow) {
@@ -97,14 +98,14 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
     const launchesHour = launchedThisHour.filter((t) => t >= hourStart).length;
     return {
       kind: 'hourly',
-      label: `THE LAST HOUR · ${hhmm(hourStart).slice(0, 5)}–${hhmm(hourStart + 3600000)}`,
+      label: `THE LAST HOUR · ${hhmm(hourStart).slice(0, 5)}–${hhmm(hourStart + 3600000)} (UNIVERSAL TIME)`,
       title: 'The world in one hour',
       stats: [
-        [fmt(perHour(POPULATION.birthsPerYear)), 'births (est.)'],
+        [fmt(perHour(POPULATION.birthsPerYear)), 'babies born (est.)'],
         [fmt(perHour(POPULATION.deathsPerYear)), 'deaths (est.)'],
-        [String(inHour.length), `earthquakes M2.5+${strongest ? ` · max M${strongest.mag.toFixed(1)}` : ''}`],
+        [String(inHour.length), `earthquakes${strongest ? ` · strongest ${strongest.mag.toFixed(1)}` : ''}`],
         [String(launchesHour), launchesHour === 1 ? 'rocket launch' : 'rocket launches'],
-        ['27,600', 'km flown by the ISS'],
+        ['27,600', 'km flown by the space station'],
       ],
       seconds: DIRECTOR.hourlySeconds,
       sound: () => music.hourly(),
@@ -119,8 +120,8 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
         push({
           kind: 'quake',
           label: 'EARTHQUAKE',
-          title: `M${q.mag.toFixed(1)} · ${q.place}`,
-          sub: `${q.depth} km deep · ${hhmm(q.time)}${q.tsunami ? ' · tsunami flag set by USGS' : ''}`,
+          title: `Magnitude ${q.mag.toFixed(1)} earthquake · ${q.place}`,
+          sub: `${q.depth} km below the surface · at ${hhmm(q.time)}${q.tsunami ? ' · USGS flags a possible tsunami: follow local authorities' : ''} · source: USGS`,
           lat: q.lat,
           lon: q.lon,
           color: [1, 0.55, 0.45],
@@ -152,7 +153,7 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
         if (!alertsPrimed) continue; // don't replay alerts that were already active at load
         push({
           kind: 'alert',
-          label: `OFFICIAL ALERT · ${it.source} · ${String(it.level).toUpperCase()}`,
+          label: `OFFICIAL ALERT · ${it.source === 'GDACS' ? 'DISASTER (GDACS)' : 'SPACE WEATHER (NOAA)'} · ${String(it.level).toUpperCase()}`,
           title: it.text,
           sub: 'Not an official warning service: follow your local authorities',
           lat: it.lat,
@@ -170,11 +171,11 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
     preview(kind) {
       const now = Date.now();
       const samples = {
-        quake: { kind: 'quake', label: 'EARTHQUAKE · PREVIEW', title: 'M6.2 · 107 km SSE of Auki, Solomon Islands', sub: '10 km deep · sample event', lat: -9.6, lon: 161.2, color: [1, 0.55, 0.45], look: DIRECTOR.momentSeconds, seconds: 25, sound: () => music.quake(6.2) },
-        alert: { kind: 'alert', label: 'OFFICIAL ALERT · GDACS · ORANGE · PREVIEW', title: 'Orange Tropical Cyclone XAVIER-26 (sample text)', sub: 'Not an official warning service: follow your local authorities', lat: -15, lon: 75, color: [1, 0.7, 0.35], seconds: 20, sound: () => music.alert() },
-        launch: { kind: 'launch', label: 'LAUNCH TIME · PREVIEW', title: launches[0]?.name || 'Falcon 9 | Sample', sub: `Scheduled liftoff now · ${launches[0]?.pad || 'Cape Canaveral'}`, lat: launches[0]?.padLat ?? 28.5, lon: launches[0]?.padLon ?? -80.6, color: [1, 0.85, 0.5], look: 30, seconds: 30, sound: () => music.launch() },
-        iss: { kind: 'iss', label: 'ISS OVERHEAD · PREVIEW', title: 'The International Space Station is passing over Paris', sub: 'Hello to our viewers there!', lat: 48.86, lon: 2.35, color: [1, 0.88, 0.6], sizeDeg: 4, look: 25, seconds: 25, sound: () => music.issCity() },
-        aurora: { kind: 'aurora', label: 'SPACE WEATHER · PREVIEW', title: 'Geomagnetic storm (G2) · Kp 6.0', sub: 'Aurora likely at high latitudes tonight (sample)', lat: 68, lon: 20, color: [0.4, 1, 0.6], sizeDeg: 14, look: 30, seconds: 30, sound: () => { music.storm(true); setTimeout(() => music.storm(false), 25000); } },
+        quake: { kind: 'quake', label: 'EARTHQUAKE · PREVIEW', title: 'Magnitude 6.2 earthquake · 107 km SSE of Auki, Solomon Islands', sub: '10 km below the surface · sample event · source: USGS', lat: -9.6, lon: 161.2, color: [1, 0.55, 0.45], look: DIRECTOR.momentSeconds, seconds: 25, sound: () => music.quake(6.2) },
+        alert: { kind: 'alert', label: 'OFFICIAL ALERT · DISASTER (GDACS) · ORANGE · PREVIEW', title: 'Orange Tropical Cyclone XAVIER-26 (sample text)', sub: 'Not an official warning service: follow your local authorities', lat: -15, lon: 75, color: [1, 0.7, 0.35], seconds: 20, sound: () => music.alert() },
+        launch: { kind: 'launch', label: 'ROCKET LAUNCH · PREVIEW', title: `${String(launches[0]?.name || 'Falcon 9 | Sample').split(' | ')[0]} rocket: scheduled liftoff now`, sub: `from ${String(launches[0]?.pad || 'Cape Canaveral').replace("People's Republic of China", 'China')}`, lat: launches[0]?.padLat ?? 28.5, lon: launches[0]?.padLon ?? -80.6, color: [1, 0.85, 0.5], look: 30, seconds: 30, sound: () => music.launch() },
+        iss: { kind: 'iss', label: 'SPACE STATION OVERHEAD · PREVIEW', title: 'The International Space Station is passing over Paris', sub: 'Hello to our viewers there! It flies about 420 km up, at 27,600 km/h', lat: 48.86, lon: 2.35, color: [1, 0.88, 0.6], sizeDeg: 4, look: 25, seconds: 25, sound: () => music.issCity() },
+        aurora: { kind: 'aurora', label: 'SPACE WEATHER · SOLAR STORM · PREVIEW', title: "A solar storm is shaking Earth's magnetic field (level 2 of 5)", sub: 'Northern and southern lights likely tonight far from the equator (sample)', lat: 68, lon: 20, color: [0.4, 1, 0.6], sizeDeg: 14, look: 30, seconds: 30, sound: () => { music.storm(true); setTimeout(() => music.storm(false), 25000); } },
         hourly: hourlyCard(now, Math.floor(now / 3600000) * 3600000 - 3600000),
         look: pickMoment(now),
       };
@@ -198,9 +199,9 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
           launchedThisHour.push(t);
           push({
             kind: 'launch',
-            label: 'LAUNCH TIME',
-            title: l.name,
-            sub: `Scheduled liftoff now · ${l.pad}`,
+            label: 'ROCKET LAUNCH',
+            title: `${String(l.name).split(' | ')[0]} rocket: scheduled liftoff now`,
+            sub: `${String(l.name).split(' | ')[1] && !/unknown/i.test(String(l.name).split(' | ')[1]) ? String(l.name).split(' | ')[1] + ' · ' : ''}from ${String(l.pad).replace("People's Republic of China", 'China')}`,
             lat: l.padLat,
             lon: l.padLon,
             color: [1, 0.85, 0.5],
@@ -222,9 +223,9 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
           const g = kp >= 9 ? 'G5' : kp >= 8 ? 'G4' : kp >= 7 ? 'G3' : kp >= 6 ? 'G2' : 'G1';
           push({
             kind: 'aurora',
-            label: 'SPACE WEATHER',
-            title: `Geomagnetic storm (${g}) · Kp ${kp.toFixed(1)}`,
-            sub: `Aurora likely at high latitudes tonight · up to ${auroraMax}% chance (NOAA)`,
+            label: 'SPACE WEATHER · SOLAR STORM',
+            title: `A solar storm is shaking Earth's magnetic field (level ${g.slice(1)} of 5)`,
+            sub: `Northern and southern lights likely tonight far from the equator · up to ${auroraMax}% chance · source: NOAA`,
             lat: 68,
             lon: ((Math.atan2(-sun.z, sun.x) / DEG + 180 + 540) % 360) - 180, // the night side
             color: [0.4, 1, 0.6],
@@ -246,9 +247,9 @@ export function createDirector({ hud, music, focus, cam, issSubpoint }) {
           issCityGlobalLast = now;
           push({
             kind: 'iss',
-            label: 'ISS OVERHEAD',
+            label: 'SPACE STATION OVERHEAD',
             title: `The International Space Station is passing over ${name.replace(/\b\w/g, (c) => c.toUpperCase())}`,
-            sub: isViewer ? 'Hello to our viewers there!' : 'About 420 km up, at 27,600 km/h',
+            sub: isViewer ? 'Hello to our viewers there! It flies about 420 km up, at 27,600 km/h' : 'It flies about 420 km up, at 27,600 km/h, with people on board',
             lat,
             lon,
             color: [1, 0.88, 0.6],

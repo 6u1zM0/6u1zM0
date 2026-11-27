@@ -228,7 +228,7 @@ export function createSky(camera, spin) {
         info.moonPhase = moonPhaseName(ms.age);
         info.moonLat = ms.lat;
         info.moonLon = ms.lon;
-        moonLabel.set(`MOON · ${Math.round(ms.illum * 100)}%`, 'rgba(214,226,255,0.95)');
+        moonLabel.set(`MOON · ${Math.round(ms.illum * 100)}% LIT`, 'rgba(214,226,255,0.95)');
       }
       moonWorld.copy(moonEarth).applyAxisAngle(Y, spin.rotation.y);
       const ma = placeOnRing(moonWorld, R, pos);

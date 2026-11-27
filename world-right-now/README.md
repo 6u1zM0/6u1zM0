@@ -99,6 +99,10 @@ scripts/
 - **Rain:** the refresher asks GIBS for the newest half-hourly IMERG image, walking back 30 minutes at a time. The shader turns the radar-style palette into pale blue (rain) and white (snow), and the legend shows the image time.
 - **Panels:** `src/hud.js`. The DOM is updated once a second (UTC clock, ISS line), once a minute (world clocks, relative times), or when a data file changes. Never per frame.
 
+## Plain language on screen
+
+Everything a viewer reads is meant to be understood without background knowledge. Coordinates are shown as places ("near Lima, Peru", "over the Pacific Ocean") by `src/places.js`, using `public/static/places.json` (4,400 cities ≥100k people). Jargon is replaced or explained: launch status (CONFIRMED / DATE NOT FINAL / DATE NOT SET / ON HOLD), alert levels ("ORANGE · SERIOUS IMPACT POSSIBLE"), orbit types, magnetic-storm level, and estimates are labelled as such.
+
 ## Live moments (pop-ups, highlight, camera, sound)
 
 `src/director.js` turns real events into short on-screen moments. Each one gets a pop-up at the top (20 s, with a progress line), a pulsing highlight ring on the globe and its own sound. All are rate-limited; settings are in `DIRECTOR` in `config.js`.

@@ -152,8 +152,8 @@ export const POPULATION = {
 };
 
 export const CREDIT_LINE =
-  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather & aurora: NOAA SWPC · CO₂: NOAA GML · ' +
-  'Launches: The Space Devs · Stars: Hipparcos · Population: UN WPP 2024 est., GeoNames';
+  'Imagery: NASA Blue Marble & Black Marble · Rain: NASA GPM IMERG · Orbits: CelesTrak · Earthquakes: USGS · ' +
+  'Events: NASA EONET, GDACS · Space weather: NOAA · CO₂: NOAA GML · Launches: The Space Devs · Stars: Hipparcos · People: UN, GeoNames';
 
 export const DISCLAIMER = 'Not an official warning service: follow your local authorities';
 

@@ -1,6 +1,7 @@
 import { CLOCKS, DISCLAIMER, VIEWERS, POPULATION, PANELS } from './config.js';
 import { eventColorCss } from './layers/markers.js';
 import { sunDot } from './astro.js';
+import { describePlace } from './places.js';
 
 // Text panels around the globe, built for reading on a TV from the sofa.
 // DOM is touched only when data changes, once a second (UTC clock, ISS line)
@@ -23,9 +24,9 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 
 const CATEGORY_LABEL = {
   wildfires: ['wildfire', 'wildfires'],
-  volcanoes: ['volcano', 'volcanoes'],
-  severeStorms: ['storm', 'storms'],
-  seaLakeIce: ['iceberg/ice', 'iceberg/ice'],
+  volcanoes: ['erupting volcano', 'erupting volcanoes'],
+  severeStorms: ['big storm', 'big storms'],
+  seaLakeIce: ['giant iceberg', 'giant icebergs'],
   floods: ['flood', 'floods'],
   dustHaze: ['dust/haze', 'dust/haze'],
   landslides: ['landslide', 'landslides'],
@@ -34,11 +35,11 @@ const CATEGORY_LABEL = {
 };
 
 function kpLabel(kp) {
-  if (kp >= 9) return 'G5 extreme storm';
-  if (kp >= 8) return 'G4 severe storm';
-  if (kp >= 7) return 'G3 strong storm';
-  if (kp >= 6) return 'G2 moderate storm';
-  if (kp >= 5) return 'G1 minor storm';
+  if (kp >= 9) return 'extreme storm';
+  if (kp >= 8) return 'severe storm';
+  if (kp >= 7) return 'strong storm';
+  if (kp >= 6) return 'moderate storm';
+  if (kp >= 5) return 'minor storm';
   if (kp >= 4) return 'unsettled';
   return 'quiet';
 }
@@ -153,7 +154,7 @@ export function createHud() {
 
   function renderClocks(now) {
     const d = new Date(now);
-    els.utcDate.textContent = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    els.utcDate.textContent = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} · UNIVERSAL TIME`;
     els.clocks.innerHTML = fmts
       .map(({ name, lat, lon, f }) => {
         const day = sunDot(lat, lon, sun) > -0.0145; // sun above ~-0.83°
@@ -183,18 +184,21 @@ export function createHud() {
     const kp = Number(sw.kp);
     let bars = '';
     for (let i = 1; i <= 9; i++) bars += `<i class="${kp >= i - 0.5 ? 'on' : ''}${i >= 5 ? ' storm' : ''}"></i>`;
-    return `<div class="row"><span class="dim">Kp</span><span class="num">${kp.toFixed(1)}</span><span class="kpbar">${bars}</span><span class="grow dim small">${kpLabel(kp)}</span></div>`;
+    return `<div class="row"><span class="dim">Magnetic storms</span><span class="kpbar">${bars}</span><span class="grow"></span><span>${kpLabel(kp)}</span></div>`;
   }
+  // "over the Pacific Ocean" -> "Pacific Ocean"; "near Lima, Peru" stays
+  const shortPlace = (lat, lon) => describePlace(lat, lon).replace(/^over (the )?/, '').replace(/^./, (c) => c.toUpperCase());
   let skyKey = '';
   function renderSky(sub, moon) {
     if (!sub || !moon || !moon.moonPhase) return;
+    const phase = moon.moonPhase.replace('Waning', 'waning').replace('Waxing', 'waxing').replace('Gibbous', 'gibbous').replace('Crescent', 'crescent').replace('Quarter', 'quarter').replace('Moon', 'moon');
     const html =
-      `<div class="h">SKY</div>` +
-      `<div class="row"><span class="sun day"></span><span class="dim">Sun overhead</span><span class="grow"></span><span class="num">${fmtLL(sub.lat, sub.lon)}</span></div>` +
-      `<div class="row">${moonIcon(moon.moonIllum, moon.moonPhase.startsWith('Wax') || moon.moonPhase === 'First Quarter')}<span>${esc(moon.moonPhase)}</span><span class="grow"></span><span class="num">${Math.round(moon.moonIllum * 100)}% lit</span></div>` +
-      `<div class="row"><span class="dim small">Moon overhead</span><span class="grow"></span><span class="num dim small">${fmtLL(moon.moonLat, moon.moonLon)}</span></div>` +
+      `<div class="h">SUN, MOON &amp; SPACE WEATHER</div>` +
+      `<div class="row wrap"><span class="sun day"></span><span><span class="dim">Sun overhead:</span> ${esc(shortPlace(sub.lat, sub.lon))}</span></div>` +
+      `<div class="row">${moonIcon(moon.moonIllum, moon.moonPhase.startsWith('Wax') || moon.moonPhase === 'First Quarter')}<span>Moon: ${esc(phase)}</span><span class="grow"></span><span class="num">${Math.round(moon.moonIllum * 100)}% lit</span></div>` +
+      `<div class="row wrap small"><span class="dim">Moon overhead: ${esc(shortPlace(moon.moonLat, moon.moonLon))}</span></div>` +
       kpRow() +
-      (auroraInfo && auroraInfo.forecast ? `<div class="row"><i class="dot" style="background:#5dffa0"></i><span class="dim">Aurora chance, max</span><span class="grow"></span><span class="num">${auroraInfo.max}%</span></div>` : '');
+      (auroraInfo && auroraInfo.forecast ? `<div class="row"><i class="dot" style="background:#5dffa0"></i><span class="dim">Chance to see auroras</span><span class="grow"></span><span class="num">up to ${auroraInfo.max}%</span></div>` : '');
     if (html !== skyKey) {
       skyKey = html;
       els.sky.innerHTML = html;
@@ -207,9 +211,10 @@ export function createHud() {
     const row = (q) =>
       `<div class="row"><span class="mag ${magClass(q.mag)}">${q.mag.toFixed(1)}</span><span class="grow">${esc(q.place)}</span><span class="when">${ago(q.time, now)}</span></div>`;
     els.quakes.innerHTML =
-      `<div class="h">EARTHQUAKES · 24 H<span class="n">${quakes.length}</span></div>` +
-      (quakes.length ? quakes.slice(0, 3).map(row).join('') : '<div class="row dim">No M2.5+ earthquakes reported</div>') +
-      (strongest ? `<div class="note">Strongest today: <span class="num">M${strongest.mag.toFixed(1)}</span> · ${esc(strongest.place)}</div>` : '');
+      `<div class="h">EARTHQUAKES · LAST 24 HOURS<span class="n">${quakes.length}</span></div>` +
+      `<div class="note faint" style="margin:0 0 0.2rem">Magnitude · where · when (2.5 and up)</div>` +
+      (quakes.length ? quakes.slice(0, 3).map(row).join('') : '<div class="row dim">No earthquakes of magnitude 2.5 or more reported</div>') +
+      (strongest ? `<div class="note">Strongest: magnitude <span class="num">${strongest.mag.toFixed(1)}</span> · ${esc(strongest.place)}</div>` : '');
   }
 
   function renderEvents() {
@@ -222,25 +227,38 @@ export function createHud() {
         return `<span><i class="dot" style="background:${eventColorCss(c)}"></i>${n} ${l[n === 1 ? 0 : 1]}</span>`;
       })
       .join('');
+    const nice = (e) => (e.category === 'seaLakeIce' && /^iceberg/i.test(e.title) ? `${e.title} · giant Antarctic iceberg` : e.title);
     // non-wildfire events first (wildfires are numerous)
     const list = [...events.filter((e) => e.category !== 'wildfires'), ...events.filter((e) => e.category === 'wildfires')].slice(0, 2);
     els.events.innerHTML =
-      `<div class="h">NATURAL EVENTS<span class="n">${events.length}</span></div>` +
+      `<div class="h">NATURAL EVENTS · ACTIVE NOW<span class="n">${events.length}</span></div>` +
       (countLine ? `<div class="counts">${countLine}</div>` : '') +
-      list.map((e) => `<div class="row"><i class="dot" style="background:${eventColorCss(e.category)}"></i><span class="grow">${esc(e.title)}</span></div>`).join('');
+      list.map((e) => `<div class="row"><i class="dot" style="background:${eventColorCss(e.category)}"></i><span class="grow">${esc(nice(e))}</span></div>`).join('') +
+      `<div class="note faint">Tracked by NASA from satellite and agency reports</div>`;
   }
 
+  const ALERT_SOURCE = { GDACS: 'DISASTER ALERT (GDACS)', 'NOAA SWPC': 'SPACE WEATHER (NOAA)' };
+  const ALERT_LEVEL = {
+    Orange: 'ORANGE · SERIOUS IMPACT POSSIBLE',
+    Red: 'RED · SEVERE IMPACT LIKELY',
+    WATCH: 'WATCH · MAY HAPPEN',
+    WARNING: 'WARNING · EXPECTED SOON',
+    'EXTENDED WARNING': 'WARNING · EXPECTED SOON',
+    ALERT: 'ALERT · HAPPENING NOW',
+  };
   function renderAlerts(now) {
     const rows = alerts.items
       .slice(0, 2)
       .map((a) => {
         const red = /red|warning|alert/i.test(a.level) && !/watch/i.test(a.level);
-        return `<div class="alert ${red ? 'red' : ''}"><div class="src">${esc(a.source)} · ${esc(String(a.level).toUpperCase())} · ${ago(a.time, now)}</div><div class="txt">${esc(a.text)}</div></div>`;
+        const lvl = ALERT_LEVEL[a.level] || String(a.level).toUpperCase();
+        return `<div class="alert ${red ? 'red' : ''}"><div class="src">${esc(ALERT_SOURCE[a.source] || a.source)} · ${esc(lvl)} · ${ago(a.time, now)}</div><div class="txt">${esc(a.text)}</div></div>`;
       })
       .join('');
     els.alerts.innerHTML =
       `<div class="h">OFFICIAL ALERTS<span class="n">${alerts.items.length}</span></div>` +
-      (rows || '<div class="row dim">No active GDACS Orange/Red or NOAA space-weather alerts</div>') +
+      (rows || '<div class="row dim">No major disaster or space-weather alerts right now</div>') +
+      `<div class="note faint">Sources: GDACS (UN &amp; EU disaster alerts) and NOAA (US space weather), shown word for word</div>` +
       `<div class="disclaimer">${esc(DISCLAIMER)}</div>`;
   }
 
@@ -254,7 +272,7 @@ export function createHud() {
     els.viewers.innerHTML =
       `<div class="h">VIEWERS ON THE MAP<span class="n">${viewers.length}</span></div>` +
       (names ? `<div class="row"><span class="grow">${names}</span></div>` : '') +
-      `<div class="cta">Type <b>${esc(VIEWERS.command)} your city</b> in chat</div>`;
+      `<div class="cta">Write <b>${esc(VIEWERS.command)}</b> and your city in the chat to light it up on the globe</div>`;
   }
 
   // ── world now: population estimate, births/deaths today, CO2, daylight share
@@ -266,15 +284,17 @@ export function createHud() {
     const births = ((now - midnight) / YEAR) * POPULATION.birthsPerYear;
     const deaths = ((now - midnight) / YEAR) * POPULATION.deathsPerYear;
     let html =
-      `<div class="h">WORLD NOW<span class="faint small">estimates</span></div>` +
-      `<div class="big">${fmtInt(pop)}</div><div class="sub">PEOPLE ON EARTH</div>` +
-      `<div class="kv" style="margin-top:0.35rem"><span class="dim">Born today (UTC)</span><span class="num">${fmtInt(births)}</span></div>` +
-      `<div class="kv"><span class="dim">Died today (UTC)</span><span class="num">${fmtInt(deaths)}</span></div>`;
-    if (daylightShare != null) html += `<div class="kv"><span class="dim">Living in daylight now</span><span class="num">${Math.round(daylightShare * 100)}%</span></div>`;
+      `<div class="h">THE WORLD RIGHT NOW</div>` +
+      `<div class="big">${fmtInt(pop)}</div><div class="sub">PEOPLE ON EARTH (ESTIMATE)</div>` +
+      `<div class="kv" style="margin-top:0.35rem"><span class="dim">Babies born today</span><span class="num">${fmtInt(births)}</span></div>` +
+      `<div class="kv"><span class="dim">Deaths today</span><span class="num">${fmtInt(deaths)}</span></div>`;
+    if (daylightShare != null) html += `<div class="kv"><span class="dim">People in daylight now</span><span class="num">${Math.round(daylightShare * 100)}%</span></div>`;
     if (co2) {
       const diff = co2.yearAgo ? co2.ppm - co2.yearAgo : null;
-      html += `<div class="kv"><span class="dim">CO₂ Mauna Loa</span><span class="num">${co2.ppm.toFixed(1)} ppm${diff != null ? ` <span class="${diff >= 0 ? 'up' : 'dn'} small">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}/yr</span>` : ''}</span></div>`;
+      html += `<div class="kv"><span class="dim">CO₂ in the air</span><span class="num">${co2.ppm.toFixed(1)} ppm</span></div>`;
+      if (diff != null) html += `<div class="kv"><span class="dim">CO₂ change in one year</span><span class="num ${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '+' : ''}${diff.toFixed(1)} ppm</span></div>`;
     }
+    html += `<div class="note faint">Estimates from UN figures · "today" starts at 00:00 universal time · CO₂ measured in Hawaii (ppm = parts per million)</div>`;
     els.world.innerHTML = html;
   }
   function computeDaylight() {
@@ -297,32 +317,46 @@ export function createHud() {
       .join('');
     const o = satStats.orbits;
     els.orbit.innerHTML =
-      `<div class="h">SATELLITES IN ORBIT<span class="n">${satStats.total.toLocaleString('en-US')}</span></div>` +
+      `<div class="h">WORKING SATELLITES<span class="n">${satStats.total.toLocaleString('en-US')}</span></div>` +
+      `<div class="note faint" style="margin:0 0 0.2rem">Biggest fleets · 1 dot on the globe = 1 satellite</div>` +
       rows +
-      `<div class="netrow faint"><span>others</span><span></span><span class="num">${(satStats.total - top.reduce((s2, n) => s2 + n.count, 0)).toLocaleString('en-US')}</span></div>` +
-      `<div class="orbits"><span><b>${o.LEO.toLocaleString('en-US')}</b>LOW</span><span><b>${o.MEO}</b>MEDIUM</span><span><b>${o.GEO}</b>GEOSTAT.</span><span><b>${o.HEO}</b>ELLIPTIC</span></div>`;
+      `<div class="netrow faint"><span>all others</span><span></span><span class="num">${(satStats.total - top.reduce((s2, n) => s2 + n.count, 0)).toLocaleString('en-US')}</span></div>` +
+      `<div class="orbits"><span><b>${o.LEO.toLocaleString('en-US')}</b>LOW ORBIT<em>below 2,000 km</em></span><span><b>${o.MEO}</b>MIDDLE<em>GPS &amp; navigation</em></span><span><b>${o.GEO}</b>FIXED<em>36,000 km, over one spot</em></span><span><b>${o.HEO}</b>OVAL<em>stretched orbits</em></span></div>`;
   }
 
   // ── spaceflight
   function countdown(ms) {
-    const neg = ms < 0;
     let s2 = Math.abs(Math.floor(ms / 1000));
     const d = Math.floor(s2 / 86400); s2 -= d * 86400;
     const h = Math.floor(s2 / 3600); s2 -= h * 3600;
     const m = Math.floor(s2 / 60); s2 -= m * 60;
-    return `T${neg ? '−' : '+'}${d ? d + 'd ' : ''}${pad2(h)}:${pad2(m)}:${pad2(s2)}`;
+    return `${d ? d + 'd ' : ''}${pad2(h)}:${pad2(m)}:${pad2(s2)}`;
   }
+  const STATUS = {
+    Go: ['CONFIRMED', 'lit'],
+    TBC: ['DATE NOT FINAL', 'shadow'],
+    TBD: ['DATE NOT SET', 'shadow'],
+    Hold: ['ON HOLD', 'shadow'],
+    'In Flight': ['IN FLIGHT', 'lit'],
+  };
   function renderSpaceflight(now) {
     const next = launches.find((l) => Date.parse(l.net) > now - 30 * 60000);
-    let html = `<div class="h">NEXT LAUNCH${people ? `<span class="faint small">${people.length} people in space</span>` : ''}</div>`;
+    let html = '';
     if (next) {
       const t = Date.parse(next.net);
       const approx = next.precision && !/SEC|MIN/i.test(next.precision);
+      const [statusText, statusClass] = STATUS[next.status] || [String(next.status || 'UNKNOWN').toUpperCase(), 'shadow'];
+      const [rocket, mission] = String(next.name).split(' | ');
+      const what = mission && !/unknown/i.test(mission) ? mission : 'undisclosed payload';
+      const where = String(next.pad).replace("People's Republic of China", 'China').replace(', USA', ', United States');
+      const future = t > now;
       html +=
-        `<div class="row"><span class="countdown">${countdown(now - t)}</span>${approx ? '<span class="faint small">approx.</span>' : ''}<span class="grow"></span><span class="tag ${/Go/i.test(next.status) ? 'lit' : 'shadow'}">${esc(next.status.toUpperCase() || 'TBD')}</span></div>` +
-        `<div class="launch-name">${esc(next.name)}</div>` +
-        `<div class="launch-name dim small">${esc(next.pad)}</div>`;
-    } else html += '<div class="row dim">No launch scheduled in the feed</div>';
+        `<div class="h">NEXT ROCKET LAUNCH<span class="tag ${statusClass}">${esc(statusText)}</span></div>` +
+        `<div class="row"><span class="faint small">${future ? 'LIFTOFF IN' : 'LIFTOFF'}</span><span class="countdown">${future ? countdown(t - now) : 'SCHEDULED NOW'}</span>${approx ? '<span class="faint small">approx.</span>' : ''}</div>` +
+        `<div class="launch-text">${esc(rocket)} rocket · ${esc(what)}</div>` +
+        `<div class="launch-text dim small">from ${esc(where)}</div>`;
+    } else html += '<div class="h">NEXT ROCKET LAUNCH</div><div class="row dim">No launch scheduled yet</div>';
+    if (people) html += `<div class="note">👩‍🚀 ${people.length} people are in space right now</div>`;
     els.spaceflight.innerHTML = html;
   }
 
@@ -334,13 +368,14 @@ export function createHud() {
     els.legend.innerHTML =
       `<span><i class="sw rain"></i>Rain light → heavy</span>` +
       `<span><i class="sw" style="background:#f4f8ff;box-shadow:0 0 0.3rem #fff"></i>Snow</span>` +
-      (precipTime ? `<span class="faint">(rain &amp; snow as of ${t(precipTime)})</span>` : '') +
+      (precipTime ? `<span class="faint">(measured ${t(precipTime)})</span>` : '') +
       `<span><i class="dot" style="background:#5dffa0"></i>Aurora</span>` +
-      `<span><i class="dot" style="background:#ffd98f"></i>ISS &amp; viewers</span>` +
+      `<span><i class="dot" style="background:#ffd98f"></i>Space station · viewers</span>` +
       `<span><i class="dot" style="background:#ff8a7a"></i>Earthquakes</span>` +
-      `<span><i class="dot" style="background:#ff8c38"></i>Wildfires &amp; events</span>` +
+      `<span><i class="dot" style="background:#ff8c38"></i>Natural events</span>` +
       `<span><i class="dot" style="background:#b4d8ff"></i>Satellites</span>` +
-      `<span><i class="sw" style="background:rgba(116,220,255,0.45);height:0.1rem"></i>Constellations</span>`;
+      `<span><i class="sw" style="background:rgba(116,220,255,0.45);height:0.1rem"></i>Star patterns</span>` +
+      `<span><span class="sun day"></span><span class="sun night"></span>Day · night</span>`;
   }
 
   let lastIss = '';
@@ -353,9 +388,9 @@ export function createHud() {
       const alt = Math.round((r - 1) * 6371);
       const s = p.x * sunV.x + p.y * sunV.y + p.z * sunV.z;
       const lit = !(s < 0 && r * r - s * s < 1); // outside Earth's shadow cylinder
-      const fmt = (v, pos, neg) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? pos : neg}`;
       html =
-        `<div class="row"><span class="tag lit" style="border-color:rgba(255,217,143,0.5)">ISS</span><span class="num">${fmt(lat, 'N', 'S')} ${fmt(lon, 'E', 'W')}</span><span class="grow"></span><span class="num dim">${alt} km</span><span class="tag ${lit ? 'lit' : 'shadow'}">${lit ? 'SUNLIT' : 'SHADOW'}</span></div>`;
+        `<div class="row"><span class="isslabel">SPACE STATION (ISS)</span><span class="grow"></span><span class="tag ${lit ? 'lit' : 'shadow'}">${lit ? 'IN DAYLIGHT' : 'IN DARKNESS'}</span></div>` +
+        `<div class="row"><span class="grow place">${esc(describePlace(lat, lon).replace(/^./, (c) => c.toUpperCase()))}</span><span class="num dim">${alt} km up</span></div>`;
     }
     if (html !== lastIss) {
       lastIss = html;
