@@ -1,0 +1,64 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  cursor: none;
+  background: radial-gradient(ellipse at 50% 45%, #07101f 0%, #03070f 55%, #010205 100%);
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+#hud {
+  position: fixed;
+  top: 3.6vh;
+  left: 2.6vw;
+  color: rgba(214, 226, 245, 0.62);
+  pointer-events: none;
+}
+#title {
+  font-size: 1.05vh;
+  font-size: clamp(11px, 1.15vh, 16px);
+  letter-spacing: 0.32em;
+  font-weight: 500;
+}
+#title::first-letter {
+  color: inherit;
+}
+#clock {
+  margin-top: 0.7vh;
+  font-size: clamp(11px, 1.1vh, 15px);
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(214, 226, 245, 0.42);
+  white-space: pre;
+}
+#credits {
+  position: fixed;
+  bottom: 2.6vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: clamp(10px, 0.95vh, 13px);
+  letter-spacing: 0.08em;
+  color: rgba(200, 212, 232, 0.42);
+  pointer-events: none;
+}
+#fade {
+  position: fixed;
+  inset: 0;
+  background: #010205;
+  opacity: 0;
+  transition: opacity 2.5s ease;
+  pointer-events: none;
+}
+#fade.on {
+  opacity: 1;
+}

@@ -1,0 +1,22 @@
+{
+  "name": "the-world-right-now",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "fetch:textures": "node scripts/fetch-textures.mjs",
+    "fetch:satellites": "node scripts/fetch-satellites.mjs",
+    "fetch:all": "node scripts/fetch-textures.mjs && node scripts/fetch-satellites.mjs"
+  },
+  "dependencies": {
+    "satellite.js": "^6.0.2",
+    "three": "^0.170.0",
+    "tone": "^15.0.4"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
