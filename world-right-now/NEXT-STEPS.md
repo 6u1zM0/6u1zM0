@@ -1,6 +1,7 @@
 # Next steps
 
 ## Done
+- Live moments: event pop-ups with highlight and sound, launch and storm sounds, ISS-overhead moments, hourly summary card, slow camera "closer looks", rotating side panels.
 - Real half-hourly precipitation, real NASA textures in the repo, TV-readable HUD redesign, real stars, aurora, launches, world counters. (Wind and clouds were tried and removed as too busy.)
 - Earthquakes (USGS), natural events (NASA EONET), precipitation (NASA IMERG), official alerts (GDACS + NOAA SWPC, word for word, with the disclaimer), Kp index, world clocks, and viewer lights from `!here <city>`.
 

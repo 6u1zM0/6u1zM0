@@ -36,10 +36,18 @@ const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 export function createMusic() {
   let started = false;
   let ctx = null;
-  const last = { chime: -1e9, quake: -1e9, shimmer: -1e9 };
+  const last = { chime: -1e9, quake: -1e9, shimmer: -1e9, launch: -1e9, issCity: -1e9, alert: -1e9, hourly: -1e9 };
+  let userDb = 0;
+  try {
+    userDb = Number(localStorage.getItem('twrn-volume')) || 0;
+  } catch (_) {
+    /* storage may be blocked */
+  }
+  let muted = false;
+  let droneOn = false;
   let chordIdx = 0;
   let currentChord = [];
-  let meter, master, limiter, comp, reverb, delay, pad, padFilter, padLfo, bell, chime, low, shimmer;
+  let meter, master, limiter, comp, reverb, delay, pad, padFilter, padLfo, bell, chime, low, shimmer, riser, drone, droneFilter;
   let chordTimer = null;
   let noteTimer = null;
 
@@ -47,7 +55,7 @@ export function createMusic() {
   function build() {
     if (built) return;
     built = true;
-    master = new Tone.Volume(AUDIO.masterDb).toDestination();
+    master = new Tone.Volume(AUDIO.masterDb + userDb).toDestination();
     meter = new Tone.Meter({ smoothing: 0 });
     master.connect(meter);
     limiter = new Tone.Limiter(AUDIO.limiterDb).connect(master);
@@ -98,6 +106,24 @@ export function createMusic() {
       oscillator: { type: 'sine' },
       envelope: { attack: 1.5, decay: 1, sustain: 0.3, release: 5 },
     }).connect(delay);
+
+    // rising tone for rocket launches
+    riser = new Tone.MonoSynth({
+      volume: -20,
+      oscillator: { type: 'fattriangle', count: 3, spread: 25 },
+      filter: { type: 'lowpass', Q: 1 },
+      envelope: { attack: 3, decay: 2, sustain: 0.6, release: 6 },
+      filterEnvelope: { attack: 6, decay: 2, sustain: 0.8, release: 6, baseFrequency: 200, octaves: 3.5 },
+    }).connect(reverb);
+
+    // deep drone that lasts while a geomagnetic storm is on
+    droneFilter = new Tone.Filter({ type: 'lowpass', frequency: 260, Q: 0.7 }).connect(reverb);
+    drone = new Tone.PolySynth(Tone.Synth, {
+      maxPolyphony: 4,
+      volume: -20,
+      oscillator: { type: 'fatsawtooth', count: 3, spread: 12 },
+      envelope: { attack: 10, decay: 4, sustain: 0.9, release: 16, attackCurve: 'sine', releaseCurve: 'sine' },
+    }).connect(droneFilter);
   }
 
   function nextChord() {
@@ -185,6 +211,63 @@ export function createMusic() {
       if (!started || !allow('quake')) return;
       const vel = Math.min(0.7, 0.25 + magnitude * 0.06);
       low.triggerAttackRelease(midiToFreq(ROOT_MIDI - 12), 6, Tone.now() + 0.05, vel);
+    },
+    /** Rocket launch time reached */
+    launch() {
+      if (!started || !allow('launch')) return;
+      const t = Tone.now() + 0.05;
+      riser.triggerAttack(midiToFreq(ROOT_MIDI - 12), t, 0.5);
+      riser.frequency.exponentialRampTo(midiToFreq(ROOT_MIDI + 12), 7, t);
+      riser.triggerRelease(t + 8);
+    },
+    /** The ISS passes over a viewer's city or a clock city */
+    issCity() {
+      if (!started || !allow('issCity')) return;
+      const t = Tone.now() + 0.05;
+      const base = degreeToMidi(pick([0, 2, 4]), 1);
+      chime.triggerAttackRelease(midiToFreq(base), 3, t, 0.28);
+      chime.triggerAttackRelease(midiToFreq(base + 5), 3, t + 0.25, 0.22);
+      chime.triggerAttackRelease(midiToFreq(base + 12), 4, t + 0.55, 0.18);
+    },
+    /** A new official alert appears */
+    alert() {
+      if (!started || !allow('alert')) return;
+      const t = Tone.now() + 0.05;
+      bell.triggerAttackRelease(midiToFreq(ROOT_MIDI), 3, t, 0.35);
+      bell.triggerAttackRelease(midiToFreq(ROOT_MIDI + 7), 3, t + 0.6, 0.28);
+    },
+    /** Top of the hour summary */
+    hourly() {
+      if (!started || !allow('hourly')) return;
+      const t = Tone.now() + 0.05;
+      currentChord.forEach((m, k) => shimmer.triggerAttackRelease(midiToFreq(m + 12), 4, t + k * 0.35, 0.22));
+    },
+    /** Geomagnetic storm: a drone that holds while `on` is true */
+    storm(on) {
+      if (!started || on === droneOn) return;
+      droneOn = on;
+      const notes = [midiToFreq(ROOT_MIDI - 24), midiToFreq(ROOT_MIDI - 17)];
+      if (on) drone.triggerAttack(notes, Tone.now() + 0.1, 0.4);
+      else drone.triggerRelease(notes, Tone.now() + 0.1);
+    },
+    /** Volume trim in dB (↑/↓ keys); returns the new trim */
+    nudge(db) {
+      userDb = Math.max(-30, Math.min(12, userDb + db));
+      try {
+        localStorage.setItem('twrn-volume', String(userDb));
+      } catch (_) {
+        /* ignore */
+      }
+      if (master) master.volume.rampTo(AUDIO.masterDb + userDb, 0.3);
+      return userDb;
+    },
+    toggleMute() {
+      muted = !muted;
+      if (master) master.mute = muted;
+      return muted;
+    },
+    get trim() {
+      return userDb;
     },
     /** City lights switch on at dusk */
     shimmer() {

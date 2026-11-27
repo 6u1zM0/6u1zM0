@@ -18,22 +18,40 @@
         <div id="utc-time" class="mono"></div>
         <div id="utc-date"></div>
       </div>
-      <section class="panel" id="alerts"></section>
-      <section class="panel" id="world"></section>
-      <section class="panel" id="viewers"></section>
-      <section class="panel bottom" id="sky"></section>
+      <div class="pages" data-col="left">
+        <div class="page on">
+          <section class="panel" id="alerts"></section>
+          <section class="panel" id="world"></section>
+        </div>
+        <div class="page">
+          <section class="panel" id="viewers"></section>
+          <section class="panel" id="sky"></section>
+        </div>
+      </div>
+      <div class="dots" id="dots-left"><i class="on"></i><i></i></div>
     </div>
 
     <div class="col" id="col-right">
-      <section class="panel" id="quakes"></section>
-      <section class="panel" id="events"></section>
-      <section class="panel" id="orbit-panel"><div id="orbit"></div><div id="iss"></div></section>
-      <section class="panel" id="spaceflight"></section>
+      <div class="pages" data-col="right">
+        <div class="page on">
+          <section class="panel" id="quakes"></section>
+          <section class="panel" id="events"></section>
+        </div>
+        <div class="page">
+          <section class="panel" id="orbit-panel"><div id="orbit"></div><div id="iss"></div></section>
+          <section class="panel" id="spaceflight"></section>
+        </div>
+      </div>
+      <div class="dots" id="dots-right"><i class="on"></i><i></i></div>
     </div>
+
+    <div id="toast"></div>
+    <div id="audio-hint"></div>
 
     <footer id="footer">
       <div id="clockbar"></div>
       <div id="legend"></div>
+      <div id="disclaimer"></div>
       <div id="credits"></div>
     </footer>
     <div id="fade" class="on"></div>

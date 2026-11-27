@@ -99,6 +99,30 @@ scripts/
 - **Rain:** the refresher asks GIBS for the newest half-hourly IMERG image, walking back 30 minutes at a time. The shader turns the radar-style palette into pale blue (rain) and white (snow), and the legend shows the image time.
 - **Panels:** `src/hud.js`. The DOM is updated once a second (UTC clock, ISS line), once a minute (world clocks, relative times), or when a data file changes. Never per frame.
 
+## Live moments (pop-ups, highlight, camera, sound)
+
+`src/director.js` turns real events into short on-screen moments. Each one gets a pop-up at the top (20 s, with a progress line), a pulsing highlight ring on the globe and its own sound. All are rate-limited; settings are in `DIRECTOR` in `config.js`.
+
+| Moment | When | Camera | Sound |
+|---|---|---|---|
+| Earthquake | a new quake of M5.0+ arrives while live (smaller ones only get the ring and low note) | closer look from M6.0 | low warm note |
+| Launch time | a "Go" launch reaches its scheduled time | flies to the launch pad | rising tone |
+| ISS overhead | the ISS ground track passes within 500 km of a viewer's city or a world-clock city (max one per 20 min) | turns to the city | bright chime |
+| Geomagnetic storm | Kp ≥ 5 or aurora chance ≥ 50% | looks at the aurora on the night side | deep drone while the storm lasts |
+| Official alert | a new GDACS Orange/Red or NOAA space-weather alert (shown word for word, with the disclaimer) | — | soft low bell |
+| Hourly summary | top of every hour: births, deaths, earthquakes, launches, ISS distance | — | gentle swell |
+| A closer look | every 18–24 min: the day's biggest quake, a storm, a volcano, a launch site, or following the ISS | slow zoom and tilt, ~50 s | — |
+
+During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s (the left column stays on the alerts page while an alert is active), and the disclaimer is a permanent line in the footer.
+
+**Preview any moment** from the browser console: `__twrn.director.preview('quake')` (also `'alert'`, `'launch'`, `'iss'`, `'aurora'`, `'hourly'`, `'look'`).
+
+## Sound
+
+- In OBS the sound starts by itself. In a normal browser it is blocked until you interact: **click the page, then press S**. A hint says so on screen, and it is never shown inside OBS.
+- **↑ / ↓** change the volume by 2 dB (remembered in that browser), **M** mutes or unmutes.
+- The master level is `AUDIO.masterDb` (0 dB). A limiter keeps peaks under -6 dBFS, so it can't clip. Balance it against the music in the OBS mixer.
+
 ## Viewer lights (`!here <city>`)
 
 - Viewers type `!here Paris` (or `!here Springfield, US`) in the live chat. The city is looked up among the 9,000+ GeoNames places with ≥ 50k people, and a soft gold light appears on the city centre. Lights fade out after 24 h, and the panel shows how many cities are lit.

@@ -14,6 +14,9 @@ import { createRings } from './layers/rings.js';
 import { createPrecipitation } from './layers/precip.js';
 import { createHud } from './hud.js';
 import { pollJson } from './data/poll.js';
+import { createFocus } from './layers/focus.js';
+import { createCameraDirector } from './cameraDirector.js';
+import { createDirector } from './director.js';
 import './style.css';
 
 // Never show an error on screen: log only.
@@ -35,21 +38,19 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(SCENE.cameraFov, window.innerWidth / window.innerHeight, 0.1, 200);
-{
-  const el = (SCENE.cameraElevationDeg * Math.PI) / 180;
-  camera.position.set(0, Math.sin(el) * SCENE.cameraDistance, Math.cos(el) * SCENE.cameraDistance);
-  camera.lookAt(0, 0, 0);
-  // a whisper of roll for a less "textbook" framing
-  camera.rotateZ(-0.06);
-  // shift the view window down so the globe sits a little above centre (matches #ring in CSS)
-  if (SCENE.globeOffsetY) camera.setViewOffset(1920, 1080, 0, SCENE.globeOffsetY, 1920, 1080);
-}
+// shift the view window down so the globe sits a little above centre (matches #ring in CSS)
+if (SCENE.globeOffsetY) camera.setViewOffset(1920, 1080, 0, SCENE.globeOffsetY, 1920, 1080);
+// (camera position/tilt is owned by the camera director, created below)
 
 // ── Earth frame: everything geographic lives in this group, which spins
 const earthFrame = new THREE.Group();
 scene.add(earthFrame);
 const spin = new THREE.Group();
 earthFrame.add(spin);
+
+const cam = createCameraDirector(camera, spin);
+const focus = createFocus();
+spin.add(focus.mesh);
 
 const earth = createEarth(renderer);
 spin.add(earth.group);
@@ -89,8 +90,28 @@ function updateSun(ms) {
 // ── audio + scene events
 const music = createMusic();
 const events = createEvents(music);
-window.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() === AUDIO.startKey) music.start();
+// Keys (for setting up OBS / testing in a browser):
+//   S  start the sound        ↑ / ↓  sound volume ±2 dB        M  mute / unmute
+const hintEl = document.getElementById('audio-hint');
+let hintTimer = null;
+function hint(html, seconds = 3) {
+  hintEl.innerHTML = html;
+  hintEl.classList.add('on');
+  clearTimeout(hintTimer);
+  if (seconds) hintTimer = setTimeout(() => hintEl.classList.remove('on'), seconds * 1000);
+}
+window.addEventListener('keydown', async (e) => {
+  const k = e.key.toLowerCase();
+  if (k === AUDIO.startKey) {
+    if (await music.start()) hint(`Sound on · <b>↑ ↓</b> volume · <b>M</b> mute`);
+  } else if (k === 'arrowup' || k === 'arrowdown') {
+    if (!music.started) return;
+    const v = music.nudge(k === 'arrowup' ? 2 : -2);
+    hint(`Sound volume <b>${v > 0 ? '+' : ''}${v} dB</b>`, 2);
+  } else if (k === 'm') {
+    if (!music.started) return;
+    hint(music.toggleMute() ? 'Sound <b>muted</b>' : 'Sound <b>on</b>', 2);
+  }
 });
 let wantsAutoStart = AUDIO.autoStart;
 try {
@@ -98,10 +119,25 @@ try {
 } catch (_) {
   /* ignore */
 }
-if (wantsAutoStart) music.start();
+const inObs = typeof window.obsstudio !== 'undefined';
+(async () => {
+  const ok = wantsAutoStart ? await music.start() : false;
+  // In a normal browser the sound is blocked until you interact: say so (never shown inside OBS)
+  if (!ok && !inObs && AUDIO.enabled) hint('Click the page, then press <b>S</b> to start the sound', 0);
+})();
 
 // ── live feeds (local files kept fresh by the Node refresher)
 const hud = createHud();
+const issSub = { lat: 0, lon: 0 };
+function issSubpoint() {
+  const p = sats.issPosition(Date.now());
+  if (!p) return null;
+  const r = p.length();
+  issSub.lat = (Math.asin(p.y / r) * 180) / Math.PI;
+  issSub.lon = (Math.atan2(-p.z, p.x) * 180) / Math.PI;
+  return issSub;
+}
+const director = createDirector({ hud, music, focus, cam, issSubpoint });
 const pageStart = performance.now();
 const pageSec = () => (performance.now() - pageStart) / 1000;
 const seenQuakes = new Set();
@@ -124,26 +160,34 @@ pollJson(SOURCES.quakes.publicPath, PAGE_POLL_SECONDS.quakes, (d) => {
   markers.setQuakes(list);
   rings.setQuakes(list, fresh.map((q) => q.id), pageSec());
   hud.setQuakes(list);
-  if (fresh.length) music.quake(Math.max(...fresh.map((q) => q.mag)));
+  director.setQuakes(list, fresh);
 });
 pollJson(SOURCES.naturalEvents.publicPath, PAGE_POLL_SECONDS.naturalEvents, (d) => {
   const list = Array.isArray(d.events) ? d.events : [];
   markers.setEvents(list);
+  director.setEvents(list);
   hud.setEvents(list);
 });
 pollJson(SOURCES.precipitation.metaPath, PAGE_POLL_SECONDS.precipitation, (d) => hud.setPrecipTime(d.time));
 pollJson(SOURCES.satelliteStats.publicPath, PAGE_POLL_SECONDS.satelliteStats, (d) => hud.setSatStats(d));
-pollJson(SOURCES.spaceflight.publicPath, PAGE_POLL_SECONDS.spaceflight, (d) => hud.setSpaceflight(d));
+pollJson(SOURCES.spaceflight.publicPath, PAGE_POLL_SECONDS.spaceflight, (d) => {
+  hud.setSpaceflight(d);
+  director.setSpaceflight(d);
+});
 pollJson(SOURCES.co2.publicPath, PAGE_POLL_SECONDS.co2, (d) => hud.setCo2(d));
 fetch(import.meta.env.BASE_URL + 'static/popgrid.json')
   .then((r) => r.json())
   .then((d) => hud.setPopCells(d.cells))
   .catch(() => {});
-pollJson(SOURCES.alerts.publicPath, PAGE_POLL_SECONDS.alerts, (d) => hud.setAlerts(d));
+pollJson(SOURCES.alerts.publicPath, PAGE_POLL_SECONDS.alerts, (d) => {
+  hud.setAlerts(d);
+  director.setAlerts(d);
+});
 pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
   const list = Array.isArray(d.viewers) ? d.viewers : [];
   markers.setViewers(list);
   hud.setViewers(list);
+  director.setViewers(list);
 });
 
 // ── clock (once per second, no per-frame DOM work)
@@ -157,6 +201,8 @@ function updateClock(ms) {
   hud.tick(ms, sunDirUniform.value);
   hud.setIss(sats.issPosition(ms), sunDirUniform.value);
   hud.setAurora(aurora.info);
+  director.setAurora(aurora.info);
+  director.tick(ms, sunDirUniform.value);
   hud.setSky(sub, sky.info);
   events.check(sunDirUniform.value, sats.issPosition(ms));
 }
@@ -184,6 +230,8 @@ canvas.addEventListener('webglcontextlost', (e) => {
 
 // ── loop
 const spinRate = (Math.PI * 2) / SCENE.rotationPeriodSeconds;
+const ringEl = document.getElementById('ring');
+let lastRingFade = 1;
 let lastFrame = performance.now();
 // ?fixedStep forces 60 fps steps (for headless previews on slow software GL)
 const params = new URLSearchParams(location.search);
@@ -198,7 +246,16 @@ function frame() {
   const tSec = ms / 1000;
 
   // spin angle from the wall clock, so a reload continues where it left off
-  spin.rotation.y = (tSec % SCENE.rotationPeriodSeconds) * spinRate + spinOffset + debug.spinOffsetRad;
+  const clockAngle = (tSec % SCENE.rotationPeriodSeconds) * spinRate + spinOffset + debug.spinOffsetRad;
+  cam.update(clockAngle, Math.min(dt, 0.1));
+  // the HUD ring, Sun and Moon step aside during a closer look
+  const ringFade = 1 - cam.amount;
+  if (Math.abs(ringFade - lastRingFade) > 0.01) {
+    lastRingFade = ringFade;
+    ringEl.style.opacity = (0.9 * ringFade).toFixed(2);
+  }
+  sky.setFade(ringFade);
+  focus.update(nowPerf / 1000, Math.min(dt, 0.1));
 
   updateClock(ms);
   sats.update(ms, nowPerf / 1000);
@@ -216,4 +273,4 @@ renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => fadeEl.classList.remove('on'));
 
 // Expose a tiny handle for debugging from the console
-window.__twrn = { renderer, music, sats, scene, earth, sky, stars, aurora, markers, rings, hud, debug, spin };
+window.__twrn = { renderer, music, sats, scene, earth, sky, stars, aurora, cam, focus, director, markers, rings, hud, debug, spin };

@@ -1,4 +1,4 @@
-import { CLOCKS, DISCLAIMER, VIEWERS, POPULATION } from './config.js';
+import { CLOCKS, DISCLAIMER, VIEWERS, POPULATION, PANELS } from './config.js';
 import { eventColorCss } from './layers/markers.js';
 import { sunDot } from './astro.js';
 
@@ -78,8 +78,51 @@ export function createHud() {
     viewers: $('viewers'),
     spaceflight: $('spaceflight'),
     legend: $('legend'),
+    toast: $('toast'),
   };
   buildRing($('ring'));
+  $('disclaimer').textContent = DISCLAIMER;
+
+  // ── rotating pages (each column alternates; the right one is offset by half)
+  const columns = ['left', 'right'].map((col) => ({
+    pages: [...document.querySelectorAll(`.pages[data-col="${col}"] .page`)],
+    dots: [...document.querySelectorAll(`#dots-${col} i`)],
+    current: 0,
+    offset: col === 'right' ? PANELS.rotateSeconds / 2 : 0,
+  }));
+  function showPage(c, i) {
+    if (c.current === i) return;
+    c.current = i;
+    c.pages.forEach((p, k) => p.classList.toggle('on', k === i));
+    c.dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  }
+  function rotatePages(now) {
+    const sec = now / 1000;
+    for (const c of columns) {
+      // the left column stays on the alerts page while an official alert is active
+      if (c === columns[0] && alerts.items.length) {
+        showPage(c, 0);
+        continue;
+      }
+      showPage(c, Math.floor((sec + c.offset) / PANELS.rotateSeconds) % c.pages.length);
+    }
+  }
+
+  // ── event pop-up
+  const KIND_COLOR = { quake: '#ff8a7a', alert: '#ffb46e', launch: '#ffd98f', iss: '#ffd98f', aurora: '#5dffa0', hourly: '#74dcff', look: '#74dcff' };
+  function showToast(item) {
+    const el = els.toast;
+    el.style.setProperty('--tc', KIND_COLOR[item.kind] || '#74dcff');
+    let html = `<div class="tl">${esc(item.label)}</div><div class="tt">${esc(item.title)}</div>`;
+    if (item.stats) html += `<div class="stats">${item.stats.map(([v, k]) => `<span><b>${esc(v)}</b>${esc(k)}</span>`).join('')}</div>`;
+    if (item.sub) html += `<div class="ts">${esc(item.sub)}</div>`;
+    html += `<div class="progress"><i style="animation-duration:${item.seconds || 20}s"></i></div>`;
+    el.innerHTML = html;
+    el.classList.add('on');
+  }
+  function hideToast() {
+    els.toast.classList.remove('on');
+  }
 
   let quakes = [];
   let events = [];
@@ -336,6 +379,8 @@ export function createHud() {
     setPrecipTime(t) { precipTime = t; renderLegend(); },
     setSky: renderSky,
     setIss: renderIss,
+    showToast,
+    hideToast,
     /** call once per second with the current sun direction (Earth frame) */
     tick(now, sunV) {
       sun = sunV;
@@ -345,6 +390,7 @@ export function createHud() {
         renderUtc(now);
         renderWorld(now);
         renderSpaceflight(now);
+        rotatePages(now);
       }
       const m = Math.floor(now / 60000);
       if (m === lastMinute) return;

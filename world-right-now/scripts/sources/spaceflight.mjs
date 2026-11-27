@@ -37,6 +37,8 @@ export const spaceflight = {
         mission: x.mission?.name || '',
         orbit: x.mission?.orbit?.abbrev || '',
         pad: x.pad?.location?.name || '',
+        padLat: x.pad?.latitude != null ? Number(x.pad.latitude) : null,
+        padLon: x.pad?.longitude != null ? Number(x.pad.longitude) : null,
         crewed: !!(x.mission?.type && /human/i.test(x.mission.type)) || /crew/i.test(x.name),
       }));
 

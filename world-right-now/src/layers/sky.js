@@ -185,9 +185,14 @@ export function createSky(camera, spin) {
     return a;
   }
 
+  let fade = 1;
   return {
     group,
     info,
+    setFade(f) {
+      fade = f;
+      group.visible = f > 0.01;
+    },
     /** sunEarth: sun direction in the Earth frame (same vector the shaders use) */
     update(nowMs, sunEarth) {
       camera.updateMatrixWorld();
@@ -208,11 +213,11 @@ export function createSky(camera, spin) {
       const sunSize = 0.085 / pxPerUnit;
       sunCore.scale.setScalar(sunSize);
       sunHalo.scale.setScalar(sunSize * 3.2);
-      sunCore.material.opacity = sa;
-      sunHalo.material.opacity = sa * 0.9;
+      sunCore.material.opacity = sa * fade;
+      sunHalo.material.opacity = sa * 0.9 * fade;
       sunLabel.set('SUN', 'rgba(255,226,170,0.95)');
       sunLabel.sprite.position.copy(pos).addScaledVector(up, -0.05 / pxPerUnit);
-      sunLabel.sprite.material.opacity = sa;
+      sunLabel.sprite.material.opacity = sa * fade;
 
       // Moon (recomputed every 10 s: it moves ~0.005° per second)
       if (nowMs - lastMoonCalc > 10000) {
@@ -231,10 +236,10 @@ export function createSky(camera, spin) {
       moon.scale.setScalar(0.016 / pxPerUnit);
       moonHalo.position.copy(pos);
       moonHalo.scale.setScalar(0.09 / pxPerUnit);
-      moonUniforms.alpha.value = ma;
-      moonHalo.material.opacity = ma;
+      moonUniforms.alpha.value = ma * fade;
+      moonHalo.material.opacity = ma * fade;
       moonLabel.sprite.position.copy(pos).addScaledVector(up, -0.04 / pxPerUnit);
-      moonLabel.sprite.material.opacity = ma;
+      moonLabel.sprite.material.opacity = ma * fade;
 
       // Phase lighting in view space: angle between "towards viewer" and the
       // light equals the true phase angle; the lit limb faces the Sun's

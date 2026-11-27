@@ -216,12 +216,31 @@ export const AUDIO = {
   enabled: true,
   autoStart: true,               // works in OBS (no autoplay block); else press S once
   startKey: 's',
-  masterDb: -10,                 // master level of the generative layer
+  masterDb: 0,                   // master level (the limiter keeps peaks under limiterDb); ↑/↓ adjust live
   limiterDb: -6,
   // Calm, fixed key: D major pentatonic-ish palette
   root: 'D',
   scale: [0, 2, 4, 7, 9, 11],    // semitones from root (major without the 4th)
   chordChangeSeconds: [30, 60],
   sparseNoteEverySeconds: [5, 14],
-  minSecondsBetween: { chime: 180, quake: 60, shimmer: 150 },
+  minSecondsBetween: { chime: 180, quake: 60, shimmer: 150, launch: 600, issCity: 300, alert: 120, hourly: 1800 },
+};
+
+// On-screen events: pop-ups, highlight ring, "closer look" camera moments
+export const DIRECTOR = {
+  toastSeconds: 20,              // how long a pop-up stays
+  gapSeconds: 6,                 // pause between two pop-ups
+  quakeToastMag: 5.0,            // new earthquakes at or above this get a pop-up
+  quakeLookMag: 6.0,             // ...and at or above this, a closer look with the camera
+  issCityKm: 500,                // "ISS overhead" when the ground track is this close to a city
+  issCityGapMinutes: 20,         // at most one ISS-overhead pop-up per this many minutes
+  firstMomentMinutes: 4,         // first closer look this long after the page loads
+  momentEveryMinutes: 18,        // then roughly every 18-24 minutes
+  momentSeconds: 50,             // how long a closer look holds
+  hourlySeconds: 25,             // the top-of-the-hour summary card
+};
+
+// Side panels take turns so there is less text on screen at once
+export const PANELS = {
+  rotateSeconds: 45,             // each column switches page this often (right column offset by half)
 };
