@@ -3,6 +3,7 @@ import { SCENE, AUDIO, RELIABILITY, CREDIT_LINE, TITLE, SOURCES, PAGE_POLL_SECON
 import { subSolarPoint, latLonToVec } from './astro.js';
 import { createEarth } from './earth.js';
 import { createSatellites } from './satellites/satellites.js';
+import { createIssLabel } from './satellites/issLabel.js';
 import { createWindLayer } from './wind/windLayer.js';
 import { createMusic } from './audio/music.js';
 import { createEvents } from './events.js';
@@ -89,6 +90,8 @@ spin.add(precip.mesh);
 
 const sats = createSatellites(renderer, sunDirUniform);
 spin.add(sats.group);
+const issLabel = createIssLabel();
+spin.add(issLabel.sprite);
 
 const markers = createMarkers(renderer, sunDirUniform);
 spin.add(markers.points);
@@ -165,6 +168,7 @@ function updateClock(ms) {
   clockEl.textContent = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}  ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} UTC`;
   updateSun(ms);
   hud.tick(ms);
+  hud.setIss(sats.issPosition(ms), sunDirUniform.value);
   events.check(sunDirUniform.value, sats.issPosition(ms));
 }
 
@@ -196,6 +200,7 @@ let lastFrame = performance.now();
 const params = new URLSearchParams(location.search);
 const fixedStep = params.has('fixedStep');
 const spinOffset = ((Number(params.get('spin')) || 0) * Math.PI) / 180; // preview aid
+const debug = { spinOffsetRad: 0 }; // adjustable from the console for previews
 function frame() {
   const nowPerf = performance.now();
   const dt = fixedStep ? 1 / 60 : (nowPerf - lastFrame) / 1000;
@@ -204,10 +209,11 @@ function frame() {
   const tSec = ms / 1000;
 
   // spin angle from the wall clock, so a reload continues where it left off
-  spin.rotation.y = (tSec % SCENE.rotationPeriodSeconds) * spinRate + spinOffset;
+  spin.rotation.y = (tSec % SCENE.rotationPeriodSeconds) * spinRate + spinOffset + debug.spinOffsetRad;
 
   updateClock(ms);
   sats.update(ms, nowPerf / 1000);
+  issLabel.update(sats.issPosition(ms));
   wind.update(dt, tSec);
   markers.update(nowPerf / 1000);
   rings.update(pageSec());
@@ -218,4 +224,4 @@ renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => fadeEl.classList.remove('on'));
 
 // Expose a tiny handle for debugging from the console
-window.__twrn = { renderer, music, sats, scene, earth, wind, markers, rings, hud };
+window.__twrn = { renderer, music, sats, scene, earth, wind, markers, rings, hud, debug, spin };

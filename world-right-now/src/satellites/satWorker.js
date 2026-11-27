@@ -56,6 +56,31 @@ self.onmessage = (e) => {
     }
     recs = next;
     self.postMessage({ type: 'loaded', ids: Int32Array.from(ids) });
+  } else if (m.type === 'track') {
+    // Future path of one satellite (the ISS), in the rotating Earth frame
+    const rec = recs[m.index];
+    const n = m.buf.length / 3;
+    const d = new Date();
+    for (let k = 0; k < n; k++) {
+      d.setTime(m.t0 + k * m.stepMs);
+      let ok = false;
+      if (rec) {
+        try {
+          const pv = propagate(rec, d);
+          if (pv && pv.position && Number.isFinite(pv.position.x)) {
+            const e = eciToEcf(pv.position, gstime(d));
+            m.buf[k * 3] = e.x / EARTH_RADIUS_KM;
+            m.buf[k * 3 + 1] = e.z / EARTH_RADIUS_KM;
+            m.buf[k * 3 + 2] = -e.y / EARTH_RADIUS_KM;
+            ok = true;
+          }
+        } catch (_) {
+          /* ignore */
+        }
+      }
+      if (!ok) m.buf[k * 3] = m.buf[k * 3 + 1] = m.buf[k * 3 + 2] = 0;
+    }
+    self.postMessage({ type: 'track', buf: m.buf }, [m.buf.buffer]);
   } else if (m.type === 'tick') {
     const count = Math.min(recs.length, m.a.length / 3);
     dateA.setTime(m.t0);

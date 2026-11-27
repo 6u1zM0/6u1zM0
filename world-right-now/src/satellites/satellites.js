@@ -13,6 +13,7 @@ const pointVertex = /* glsl */ `
   uniform float f;
   uniform float size;
   uniform float stationSize;
+  uniform float issSize;
   uniform float pixelRatio;
   uniform vec3 sunDir;
   uniform float time;
@@ -25,11 +26,12 @@ const pointVertex = /* glsl */ `
     float s = dot(p, sunDir);
     float r = length(p - s * sunDir);
     float shadow = (s < 0.0 && r < 1.0) ? 0.35 : 1.0;
+    if (kind > 1.5) shadow = max(shadow, 0.75); // keep the ISS readable in Earth's shadow
     vAlpha = shadow * (kind > 0.5 ? 0.85 + 0.15 * sin(time * 2.0) : 1.0);
     if (dot(p, p) < 0.25) vAlpha = 0.0; // parked (failed propagation)
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = (kind > 0.5 ? stationSize : size) * pixelRatio;
+    gl_PointSize = (kind > 1.5 ? issSize : (kind > 0.5 ? stationSize : size)) * pixelRatio;
   }
 `;
 
@@ -40,6 +42,15 @@ const pointFragment = /* glsl */ `
     vec2 c = gl_PointCoord - 0.5;
     float d2 = dot(c, c) * 4.0;
     if (d2 > 1.0) discard;
+    if (vKind > 1.5) {
+      // ISS: bright core, soft halo and a thin ring
+      float d = sqrt(d2);
+      float core = exp(-d2 * 30.0) * 2.0;
+      float halo = exp(-d2 * 5.0) * 0.6;
+      float ring = exp(-pow((d - 0.74) / 0.045, 2.0)) * 0.55;
+      gl_FragColor = vec4(vec3(1.0, 0.9, 0.68) * (core + halo + ring) * vAlpha, 1.0);
+      return;
+    }
     float a = exp(-d2 * 3.0) * vAlpha;
     vec3 col = vKind > 0.5 ? vec3(1.0, 0.92, 0.75) : vec3(0.70, 0.85, 1.0);
     gl_FragColor = vec4(col * a * (vKind > 0.5 ? 1.4 : 0.7), 1.0);
@@ -97,6 +108,7 @@ export function createSatellites(renderer, sunDirUniform) {
     trailF: { value: 0 },
     size: { value: SATELLITES.pointSize },
     stationSize: { value: SATELLITES.stationPointSize },
+    issSize: { value: SATELLITES.issPointSize },
     pixelRatio: { value: renderer.getPixelRatio() },
     sunDir: sunDirUniform,
     time: { value: 0 },
@@ -167,11 +179,15 @@ export function createSatellites(renderer, sunDirUniform) {
       for (let i = 0; i < count; i++) {
         const id = m.ids[i];
         if (stationSet.has(id)) kind[i] = 1;
-        if (id === SATELLITES.issId) issIndex = i;
+        if (id === SATELLITES.issId) {
+          issIndex = i;
+          kind[i] = 2;
+        }
       }
       attrK.needsUpdate = true;
       loaded = true;
       requestTick();
+      setTimeout(() => requestTrack(), 500);
     } else if (m.type === 'tick') {
       bufA = m.a;
       bufB = m.b;
@@ -244,6 +260,54 @@ export function createSatellites(renderer, sunDirUniform) {
     setTimeout(loadLoop, hours * 3600 * 1000);
   }
   loadLoop();
+
+  // ── ISS orbit path: next ~95 minutes, fading out ahead
+  const TRACK_N = 191;
+  let trackBuf = new Float32Array(TRACK_N * 3);
+  const trackPos = new Float32Array(TRACK_N * 3);
+  const trackFade = new Float32Array(TRACK_N);
+  for (let k = 0; k < TRACK_N; k++) trackFade[k] = Math.pow(1 - k / (TRACK_N - 1), 1.6);
+  const trackGeo = new THREE.BufferGeometry();
+  const trackAttr = new THREE.BufferAttribute(trackPos, 3).setUsage(THREE.DynamicDrawUsage);
+  trackGeo.setAttribute('position', trackAttr);
+  trackGeo.setAttribute('fade', new THREE.BufferAttribute(trackFade, 1));
+  trackGeo.setDrawRange(0, 0);
+  trackGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+  const track = new THREE.Line(
+    trackGeo,
+    new THREE.ShaderMaterial({
+      uniforms: { sunDir: sunDirUniform },
+      vertexShader: `attribute float fade; uniform vec3 sunDir; varying float vA;
+        void main(){ float lit = dot(normalize(position), sunDir) > 0.0 ? 1.0 : 0.6;
+          vA = fade * lit * step(0.25, dot(position, position));
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * vA * 0.55, 1.0); }`,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  track.frustumCulled = false;
+  track.renderOrder = 2;
+  if (SATELLITES.issTrackMinutes > 0) group.add(track);
+  let trackBusy = false;
+  function requestTrack() {
+    if (!loaded || trackBusy || issIndex < 0 || SATELLITES.issTrackMinutes <= 0) return;
+    trackBusy = true;
+    worker.postMessage(
+      { type: 'track', index: issIndex, t0: Date.now(), stepMs: (SATELLITES.issTrackMinutes * 60000) / (TRACK_N - 1), buf: trackBuf },
+      [trackBuf.buffer],
+    );
+  }
+  setInterval(requestTrack, 10000);
+  worker.addEventListener('message', (e) => {
+    if (e.data.type !== 'track') return;
+    trackBuf = e.data.buf;
+    trackPos.set(trackBuf);
+    trackAttr.needsUpdate = true;
+    trackGeo.setDrawRange(0, TRACK_N);
+    trackBusy = false;
+  });
 
   const issOut = new THREE.Vector3();
   return {

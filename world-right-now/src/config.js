@@ -153,7 +153,10 @@ export const SATELLITES = {
   maxCount: 15000,
   updateIntervalSeconds: 2,      // worker re-propagates this often; GPU extrapolates in between
   pointSize: 1.9,                // px at 1080p
-  stationPointSize: 6.0,
+  stationPointSize: 6.0,         // Tiangong
+  issPointSize: 24.0,            // the ISS: bigger, with a halo and a label
+  issLabel: 'ISS',
+  issTrackMinutes: 95,           // thin line showing roughly the next orbit (0 = off)
   trailSeconds: 30,              // short fading trail behind each satellite (0 = off)
   stationIds: [25544, 48274],    // ISS, Tiangong (CSS)
   issId: 25544,

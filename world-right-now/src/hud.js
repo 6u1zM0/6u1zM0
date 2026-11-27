@@ -46,6 +46,7 @@ export function createHud() {
     events: $('events'),
     alerts: $('alerts'),
     space: $('space'),
+    iss: $('iss'),
     viewers: $('viewers'),
   };
   let quakes = [];
@@ -139,8 +140,34 @@ export function createHud() {
       `<div class="dim hint">Type “${esc(VIEWERS.command)} your city” in chat to light it up</div>`;
   }
 
+  let lastIss = '';
+  function renderIss(p, sun) {
+    let html = '';
+    if (p) {
+      const r = p.length();
+      const lat = (Math.asin(p.y / r) * 180) / Math.PI;
+      const lon = (Math.atan2(-p.z, p.x) * 180) / Math.PI;
+      const alt = Math.round((r - 1) * 6371);
+      // sunlit unless inside Earth's shadow cylinder
+      const s = p.x * sun.x + p.y * sun.y + p.z * sun.z;
+      const perp2 = r * r - s * s;
+      const lit = !(s < 0 && perp2 < 1);
+      const fmt = (v, pos, neg) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? pos : neg}`;
+      html =
+        `<div class="h">INTERNATIONAL SPACE STATION</div>` +
+        `<div class="row"><span class="v">${fmt(lat, 'N', 'S')}  ${fmt(lon, 'E', 'W')}</span>` +
+        `<span class="dim"> · ${alt} km · ${lit ? 'in sunlight' : 'in Earth’s shadow'}</span></div>`;
+    }
+    if (html !== lastIss) {
+      lastIss = html;
+      els.iss.innerHTML = html;
+    }
+  }
+
   let lastMinute = -1;
   return {
+    /** once per second */
+    setIss: renderIss,
     setQuakes(q) { quakes = q; renderQuakes(Date.now()); },
     setEvents(e) { events = e; renderEvents(); },
     setAlerts(a) { alerts = { items: a.items || [], spaceWeather: a.spaceWeather || null }; renderAlerts(Date.now()); renderSpace(); },
