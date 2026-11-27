@@ -375,7 +375,7 @@ export function createHud() {
       const day = `${d.getUTCDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getUTCMonth()]}`;
       const a = climate.anomaly;
       html +=
-        `<div class="sub" style="margin-top:0.1rem">EARTH'S AVERAGE TEMPERATURE · ${day.toUpperCase()}</div>` +
+        `<div class="sub" style="margin-top:0.1rem">EARTH'S AVERAGE TEMPERATURE · ${day.slice(0, day.indexOf(' ') + 4).toUpperCase()}</div>` +
         `<div class="row"><span class="big">${climate.temp.toFixed(2)} °C</span><span class="grow"></span><span class="num ${a >= 0 ? 'up' : 'dn'}">${a >= 0 ? '+' : '−'}${Math.abs(a).toFixed(2)} °C</span></div>` +
         `<div class="kv"><span class="dim small">vs the 1991–2020 average for this day</span></div>` +
         (climate.rank && climate.rank <= 10
