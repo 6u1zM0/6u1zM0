@@ -33,13 +33,26 @@ export const SOURCES = {
     maxWidth: 8192,
     credit: 'NASA Black Marble',
   },
-  wind: {
-    // ECMWF open data, 10 m u/v, via scripts/fetch_wind.py. Until this file
-    // exists the page uses the synthetic field in src/wind/field.js.
-    localFile: 'public/data/wind.json',
-    publicPath: 'data/wind.json',
-    pageReloadHours: 1,
-    credit: 'Wind: ECMWF open data (CC BY 4.0)',
+  clouds: {
+    // Observed: geostationary infrared from NASA GIBS (10-min imagery)
+    irUrl:
+      'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0' +
+      '&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024&FORMAT=image/png&TRANSPARENT=TRUE',
+    satellites: [
+      { id: 'GOES-East', layer: 'GOES-East_ABI_Band13_Clean_Infrared', lon: -75.2, file: 'public/data/ir_goes_east.png', path: 'data/ir_goes_east.png' },
+      { id: 'GOES-West', layer: 'GOES-West_ABI_Band13_Clean_Infrared', lon: -137.2, file: 'public/data/ir_goes_west.png', path: 'data/ir_goes_west.png' },
+      { id: 'Himawari', layer: 'Himawari_AHI_Band13_Clean_Infrared', lon: 140.7, file: 'public/data/ir_himawari.png', path: 'data/ir_himawari.png' },
+    ],
+    // Model fill where those satellites don't look (Europe, Africa, Middle East)
+    colormapUrl: 'https://gibs.earthdata.nasa.gov/colormaps/v1.3/Clean_Longwave_Infrared_Window_Band.xml',
+    imageFile: 'public/data/clouds.png',   // the merged result the page shows
+    imagePath: 'data/clouds.png',
+    modelFile: 'public/data/clouds_model.bin',
+    modelPath: 'data/clouds_model.bin',
+    metaFile: 'public/data/clouds.json',
+    metaPath: 'data/clouds.json',
+    refreshMinutes: 15,
+    credit: 'Clouds: NASA GIBS (GOES, Himawari) & ECMWF',
   },
 
   // ── Live feeds. All are fetched by the Node refresher (scripts/refresh-data.mjs,
@@ -111,12 +124,13 @@ export const PAGE_POLL_SECONDS = {
   quakes: 60,
   naturalEvents: 300,
   precipitation: 600,
+  clouds: 300,
   alerts: 120,
   viewers: 30,
 };
 
 export const CREDIT_LINE =
-  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Wind: ECMWF open data (CC BY 4.0) · ' +
+  'Imagery: NASA Blue Marble & Black Marble · Orbits: CelesTrak · Clouds: GOES/Himawari via NASA GIBS, ECMWF open data (CC BY 4.0) · ' +
   'Precipitation: NASA GPM IMERG · Earthquakes: USGS · Events: NASA EONET, GDACS · Space weather: NOAA SWPC · Places: GeoNames';
 
 export const DISCLAIMER = 'Not an official warning service: follow your local authorities';
@@ -152,7 +166,7 @@ export const SCENE = {
   cameraDistance: 4.6,          // in Earth radii
   cameraElevationDeg: 18,       // camera tilt above the equator
   cameraFov: 34,
-  globeOffsetX: 0.0,            // shift globe on screen (NDC-ish units), 0 = centered
+  globeOffsetY: 30,             // lift the globe this many pixels (at 1080p) to clear the clock bar
   starCount: 2600,
   pixelRatioCap: 1.5,
 };
@@ -170,14 +184,6 @@ export const SATELLITES = {
   issId: 25544,
 };
 
-export const WIND = {
-  particleCount: 7000,
-  textureWidth: 2048,
-  speedDegPerSecPerMs: 0.24,     // visual speed: degrees/second per m/s of wind
-  trailHalfLifeSeconds: 1.1,
-  lifeSeconds: [4, 12],
-  opacity: 0.7,
-};
 
 export const RELIABILITY = {
   reloadEveryHours: 6,           // full page reload as a safety net

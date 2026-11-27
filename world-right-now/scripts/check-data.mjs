@@ -38,10 +38,11 @@ try {
   add('Precipitation (NASA IMERG)', false, 'missing');
 }
 try {
-  const w = await json('public/data/wind.json');
-  add('Wind (ECMWF)', true, `run ${w.refTime}, ${w.nx}×${w.ny} grid`);
+  const c = await json('public/data/clouds.json');
+  const sats = Object.entries(c.sats || {}).map(([id, v]) => `${id} ${v.time.slice(11, 16)}`).join(', ');
+  add('Clouds (satellites + ECMWF)', !!c.image, `satellites: ${sats || 'none'}; model fill: ${c.model ? 'valid ' + c.model.validTime : 'missing: run npm run setup:clouds'}`);
 } catch {
-  add('Wind (ECMWF)', false, 'missing: the page shows synthetic wind. Run npm run setup:wind once');
+  add('Clouds (satellites + ECMWF)', false, 'missing: npm run fetch:data');
 }
 for (const [name, f, key] of [['Earthquakes (USGS)', 'public/data/quakes.json', 'quakes'], ['Natural events (NASA EONET)', 'public/data/events.json', 'events'], ['Alerts (GDACS + NOAA)', 'public/data/alerts.json', 'items'], ['Viewer lights', 'public/data/viewers.json', 'viewers']]) {
   try {

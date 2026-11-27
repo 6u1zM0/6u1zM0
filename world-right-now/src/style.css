@@ -17,7 +17,7 @@
   --amber: #ffb46e;
   --red: #ff7a6e;
   --gold: #ffd98f;
-  --panel: linear-gradient(160deg, rgba(14, 26, 48, 0.62), rgba(6, 12, 26, 0.42));
+  --panel: rgba(8, 16, 32, 0.5);
   --sans: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 }
@@ -43,7 +43,7 @@ body {
 #ring {
   position: fixed;
   left: 50%;
-  top: 50%;
+  top: calc(50% - 30 * 100vh / 1080); /* SCENE.globeOffsetY */
   width: 92vh;
   height: 92vh;
   transform: translate(-50%, -50%);
@@ -56,9 +56,9 @@ body {
 /* columns */
 .col { position: fixed; pointer-events: none; display: flex; flex-direction: column; gap: 1.1rem; }
 #col-left { top: 2.4rem; left: 2.4rem; width: 19rem; }
-#col-right { top: 2.4rem; right: 2.4rem; width: 23rem; }
-#col-bottom-left { bottom: 5.2rem; left: 2.4rem; width: 26rem; }
-#col-bottom-right { bottom: 5.2rem; right: 2.4rem; width: 23rem; }
+#col-right { top: 2.4rem; right: 2.4rem; width: 21.5rem; }
+#col-bottom-left { bottom: 7.6rem; left: 2.4rem; width: 19rem; }
+#col-bottom-right { bottom: 7.6rem; right: 2.4rem; width: 21.5rem; }
 
 /* brand + clock */
 .brand { display: flex; align-items: center; gap: 0.9rem; }
@@ -83,8 +83,7 @@ body {
   border: 1px solid var(--accent-line);
   border-radius: 0.15rem;
   padding: 0.75rem 0.95rem 0.8rem;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  text-shadow: 0 0 0.35rem rgba(0, 0, 0, 0.9), 0 0 0.1rem rgba(0, 0, 0, 0.9); /* readable over the globe */
 }
 .panel:empty { display: none; }
 .panel::before,
@@ -114,12 +113,24 @@ body {
 .small { font-size: 0.8rem; }
 .note { font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); white-space: normal; margin-top: 0.3rem; }
 
-/* world clocks */
-#clocks .row .city { flex: 1 1 auto; font-size: 0.78rem; letter-spacing: 0.16em; color: var(--ink-2); }
-#clocks .row .num { font-size: 1.05rem; }
-.sun { width: 0.55rem; height: 0.55rem; border-radius: 50%; flex: 0 0 auto; transform: translateY(-0.05rem); }
+/* world clocks: one line along the bottom */
+#clockbar {
+  display: flex; justify-content: center; gap: 0 1.5rem; flex-wrap: nowrap;
+  margin-bottom: 0.65rem; padding: 0.45rem 0 0.5rem;
+  border-top: 1px solid var(--accent-line); border-bottom: 1px solid var(--accent-line);
+  background: linear-gradient(90deg, transparent, rgba(8, 16, 32, 0.5) 15%, rgba(8, 16, 32, 0.5) 85%, transparent);
+  text-shadow: 0 0 0.35rem rgba(0, 0, 0, 0.9);
+}
+#clockbar .ck { display: inline-flex; align-items: baseline; gap: 0.45rem; white-space: nowrap; }
+#clockbar .city { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--ink-2); }
+#clockbar .num { font-size: 1.05rem; color: var(--ink); }
+#clockbar .utc .city { color: var(--accent); }
+.sun { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: 0 0 auto; align-self: center; }
 .sun.day { background: var(--gold); box-shadow: 0 0 0.4rem rgba(255, 217, 143, 0.6); }
 .sun.night { border: 1.5px solid rgba(150, 180, 255, 0.7); box-sizing: border-box; }
+
+/* sun & moon panel */
+.moonicon { width: 1.6rem; height: 1.6rem; flex: 0 0 auto; align-self: center; }
 
 /* earthquakes */
 .mag {
@@ -165,11 +176,11 @@ body {
 .cta b { font-family: var(--mono); font-weight: 500; color: var(--gold); }
 
 /* footer: layer legend + credits */
-#footer { position: fixed; left: 2.4rem; right: 2.4rem; bottom: 1.1rem; text-align: center; pointer-events: none; }
+#footer { position: fixed; left: 2.4rem; right: 2.4rem; bottom: 0.9rem; text-align: center; pointer-events: none; }
 #legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.2rem 1.4rem; font-size: 0.78rem; color: var(--ink-2); margin-bottom: 0.45rem; }
 #legend span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 #legend .sw { width: 1rem; height: 0.3rem; border-radius: 0.15rem; }
-#legend .sw.wind { width: 1.4rem; height: 0.14rem; background: repeating-linear-gradient(90deg, #e8f0ff 0 0.35rem, transparent 0.35rem 0.55rem); }
+#legend .sw.unused { width: 1.4rem; height: 0.14rem; background: repeating-linear-gradient(90deg, #e8f0ff 0 0.35rem, transparent 0.35rem 0.55rem); }
 #legend .sw.rain { width: 2.6rem; background: linear-gradient(90deg, #2edbeb, #3d85ff, #d15cff); }
 #credits { font-size: 0.62rem; letter-spacing: 0.05em; color: var(--ink-3); line-height: 1.5; }
 

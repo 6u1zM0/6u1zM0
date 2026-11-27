@@ -4,7 +4,8 @@ import { subSolarPoint, latLonToVec } from './astro.js';
 import { createEarth } from './earth.js';
 import { createSatellites } from './satellites/satellites.js';
 import { createIssLabel } from './satellites/issLabel.js';
-import { createWindLayer } from './wind/windLayer.js';
+import { createClouds } from './layers/clouds.js';
+import { createSky } from './layers/sky.js';
 import { createMusic } from './audio/music.js';
 import { createEvents } from './events.js';
 import { createMarkers } from './layers/markers.js';
@@ -12,7 +13,6 @@ import { createRings } from './layers/rings.js';
 import { createPrecipitation } from './layers/precip.js';
 import { createHud } from './hud.js';
 import { pollJson } from './data/poll.js';
-import { windInfo } from './wind/field.js';
 import './style.css';
 
 // Never show an error on screen: log only.
@@ -40,7 +40,8 @@ const camera = new THREE.PerspectiveCamera(SCENE.cameraFov, window.innerWidth / 
   camera.lookAt(0, 0, 0);
   // a whisper of roll for a less "textbook" framing
   camera.rotateZ(-0.06);
-  if (SCENE.globeOffsetX) camera.setViewOffset(1920, 1080, -SCENE.globeOffsetX * 960, 0, 1920, 1080);
+  // shift the view window down so the globe sits a little above centre (matches #ring in CSS)
+  if (SCENE.globeOffsetY) camera.setViewOffset(1920, 1080, 0, SCENE.globeOffsetY, 1920, 1080);
 }
 
 // ── subtle stars
@@ -82,8 +83,8 @@ const earth = createEarth(renderer);
 spin.add(earth.group);
 const sunDirUniform = earth.uniforms.sunDir;
 
-const wind = createWindLayer(renderer, sunDirUniform);
-spin.add(wind.mesh);
+const clouds = createClouds(sunDirUniform);
+spin.add(clouds.mesh);
 
 const precip = createPrecipitation(sunDirUniform);
 spin.add(precip.mesh);
@@ -92,6 +93,10 @@ const sats = createSatellites(renderer, sunDirUniform);
 spin.add(sats.group);
 const issLabel = createIssLabel();
 spin.add(issLabel.sprite);
+
+// Sun & Moon on the ring (scene root: they don't spin with the globe)
+const sky = createSky(camera, spin);
+scene.add(sky.group);
 
 const markers = createMarkers(renderer, sunDirUniform);
 spin.add(markers.points);
@@ -161,7 +166,7 @@ pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
 // ── clock (once per second, no per-frame DOM work)
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
 let lastSecond = -1;
-let shownWindRun = null;
+let shownClouds = null;
 function updateClock(ms) {
   const s = Math.floor(ms / 1000);
   if (s === lastSecond) return;
@@ -169,9 +174,10 @@ function updateClock(ms) {
   updateSun(ms);
   hud.tick(ms, sunDirUniform.value);
   hud.setIss(sats.issPosition(ms), sunDirUniform.value);
-  if (windInfo.refTime !== shownWindRun) {
-    shownWindRun = windInfo.refTime;
-    hud.setWindRun(shownWindRun);
+  hud.setSky(sub, sky.info);
+  if (clouds.info !== shownClouds) {
+    shownClouds = clouds.info;
+    hud.setCloudInfo(shownClouds);
   }
   events.check(sunDirUniform.value, sats.issPosition(ms));
 }
@@ -218,7 +224,7 @@ function frame() {
   updateClock(ms);
   sats.update(ms, nowPerf / 1000);
   issLabel.update(sats.issPosition(ms));
-  wind.update(dt, tSec);
+  sky.update(ms, sunDirUniform.value);
   markers.update(nowPerf / 1000);
   precip.update(pageSec());
   rings.update(pageSec());
@@ -229,4 +235,4 @@ renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => fadeEl.classList.remove('on'));
 
 // Expose a tiny handle for debugging from the console
-window.__twrn = { renderer, music, sats, scene, earth, wind, markers, rings, hud, debug, spin };
+window.__twrn = { renderer, music, sats, scene, earth, clouds, sky, markers, rings, hud, debug, spin };

@@ -78,8 +78,8 @@ export function createPrecipitation(sunDirUniform) {
     transparent: true,
     depthWrite: false,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.0025, 160, 96), mat);
-  mesh.renderOrder = 1;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.0045, 160, 96), mat);
+  mesh.renderOrder = 2;
   mesh.visible = false;
 
   const loader = new THREE.TextureLoader();

@@ -67,7 +67,8 @@ export function createHud() {
   const els = {
     utcTime: $('utc-time'),
     utcDate: $('utc-date'),
-    clocks: $('clocks'),
+    clocks: $('clockbar'),
+    sky: $('sky'),
     quakes: $('quakes'),
     events: $('events'),
     alerts: $('alerts'),
@@ -82,7 +83,7 @@ export function createHud() {
   let alerts = { items: [], spaceWeather: null };
   let viewers = [];
   let precipTime = null;
-  let windRun = null;
+  let cloudInfo = null;
   let sun = { x: 1, y: 0, z: 0 };
 
   const fmts = CLOCKS.map(([name, tz, lat, lon]) => {
@@ -101,14 +102,41 @@ export function createHud() {
   function renderClocks(now) {
     const d = new Date(now);
     els.utcDate.textContent = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-    els.clocks.innerHTML =
-      `<div class="h">WORLD CLOCKS<span class="faint small">● day ○ night</span></div>` +
-      fmts
-        .map(({ name, lat, lon, f }) => {
-          const day = sunDot(lat, lon, sun) > -0.0145; // sun above ~-0.83°
-          return `<div class="row"><span class="sun ${day ? 'day' : 'night'}"></span><span class="city">${esc(name)}</span><span class="num">${f.format(d)}</span></div>`;
-        })
-        .join('');
+    els.clocks.innerHTML = fmts
+      .map(({ name, lat, lon, f }) => {
+        const day = sunDot(lat, lon, sun) > -0.0145; // sun above ~-0.83°
+        return `<span class="ck"><span class="sun ${day ? 'day' : 'night'}"></span><span class="city">${esc(name)}</span><span class="num">${f.format(d)}</span></span>`;
+      })
+      .join('');
+  }
+
+  // Moon phase icon: lit limb + terminator ellipse
+  function moonIcon(illum, waxing) {
+    const r = 10, cx = 12, top = 2, bottom = 22;
+    const rx = Math.abs(2 * illum - 1) * r;
+    const litRight = waxing;
+    const outer = litRight ? 1 : 0;
+    const term = (illum > 0.5) === litRight ? 1 : 0;
+    return (
+      `<svg class="moonicon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="${r}" fill="#1b2336" stroke="rgba(200,214,255,0.35)" stroke-width="0.6"/>` +
+      `<path d="M${cx} ${top} A${r} ${r} 0 0 ${outer} ${cx} ${bottom} A${rx.toFixed(2)} ${r} 0 0 ${term} ${cx} ${top}Z" fill="#e9ecf2"/></svg>`
+    );
+  }
+  const fmtLL = (lat, lon) =>
+    `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
+
+  let skyKey = '';
+  function renderSky(sub, moon) {
+    if (!sub || !moon || !moon.moonPhase) return;
+    const html =
+      `<div class="h">SUN &amp; MOON</div>` +
+      `<div class="row"><span class="sun day"></span><span class="dim">Sun overhead</span><span class="grow"></span><span class="num">${fmtLL(sub.lat, sub.lon)}</span></div>` +
+      `<div class="row">${moonIcon(moon.moonIllum, moon.moonPhase.startsWith('Wax') || moon.moonPhase === 'First Quarter')}<span>${esc(moon.moonPhase)}</span><span class="grow"></span><span class="num">${Math.round(moon.moonIllum * 100)}% lit</span></div>` +
+      `<div class="row"><span class="dim small">Moon overhead</span><span class="grow"></span><span class="num dim small">${fmtLL(moon.moonLat, moon.moonLon)}</span></div>`;
+    if (html !== skyKey) {
+      skyKey = html;
+      els.sky.innerHTML = html;
+    }
   }
 
   function renderQuakes(now) {
@@ -182,7 +210,7 @@ export function createHud() {
       `<span><i class="sw rain"></i>Rain light → heavy</span>` +
       `<span><i class="sw" style="background:#f4f8ff;box-shadow:0 0 0.3rem #fff"></i>Snow</span>` +
       (precipTime ? `<span class="faint">(rain &amp; snow as of ${t(precipTime)})</span>` : '') +
-      `<span><i class="sw wind"></i>Surface wind${windRun ? ' · ECMWF ' + t(windRun) + ' run' : ''}</span>` +
+      `<span><i class="sw" style="background:rgba(235,240,250,0.55)"></i>Clouds${cloudInfo?.satTime ? ' · satellites ' + t(cloudInfo.satTime) : ''}</span>` +
       `<span><i class="dot" style="background:#ffd98f"></i>ISS &amp; viewers</span>` +
       `<span><i class="dot" style="background:#ff8a7a"></i>Earthquakes</span>` +
       `<span><i class="dot" style="background:#ff8c38"></i>Wildfires &amp; events</span>` +
@@ -201,7 +229,7 @@ export function createHud() {
       const lit = !(s < 0 && r * r - s * s < 1); // outside Earth's shadow cylinder
       const fmt = (v, pos, neg) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? pos : neg}`;
       html =
-        `<div class="h">INTERNATIONAL SPACE STATION<span class="tag ${lit ? 'lit' : 'shadow'}">${lit ? 'SUNLIT' : 'IN SHADOW'}</span></div>` +
+        `<div class="h">SPACE STATION · ISS<span class="tag ${lit ? 'lit' : 'shadow'}">${lit ? 'SUNLIT' : 'IN SHADOW'}</span></div>` +
         `<div class="row"><span class="coords">${fmt(lat, 'N', 'S')} ${fmt(lon, 'E', 'W')}</span><span class="grow"></span><span class="num dim">${alt} km · 27,600 km/h</span></div>`;
     }
     if (html !== lastIss) {
@@ -219,7 +247,8 @@ export function createHud() {
     setAlerts(a) { alerts = { items: a.items || [], spaceWeather: a.spaceWeather || null }; renderAlerts(Date.now()); renderStatus(); },
     setViewers(v) { viewers = v; renderStatus(); },
     setPrecipTime(t) { precipTime = t; renderLegend(); },
-    setWindRun(t) { windRun = t; renderLegend(); },
+    setCloudInfo(c) { cloudInfo = c; renderLegend(); },
+    setSky: renderSky,
     setIss: renderIss,
     /** call once per second with the current sun direction (Earth frame) */
     tick(now, sunV) {
