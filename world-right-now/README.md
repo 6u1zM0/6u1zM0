@@ -61,6 +61,8 @@ While `preview` (or `npm run dev`) runs, it keeps every data file in `public/dat
 | `npm run viewer -- "Tokyo"` | Lights a city by hand |
 | `node scripts/build-static.mjs` | Rebuilds `public/static/` (star map, population grid); only needed if you change them |
 
+**Setting up the 24/7 streaming laptop:** see [STREAMING.md](STREAMING.md) (install, OBS, YouTube, laptop settings), and use `start-stream.command` (Mac) or `start-stream.bat` (Windows) to run it.
+
 ## Updating the Mac
 
 From the `world-right-now` folder, stop the preview (Ctrl + C), then:
