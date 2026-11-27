@@ -52,7 +52,12 @@ async function main() {
   const dayFile = join(ROOT, day.localFile);
   if (force || !(await exists(dayFile))) {
     console.log('Day texture (Blue Marble):');
-    await download(day.url, dayFile);
+    try {
+      await download(day.url, dayFile);
+    } catch (err) {
+      console.warn('  ' + err.message + ' — trying NASA GIBS instead');
+      await download(day.gibsUrl, dayFile);
+    }
   } else console.log('Day texture already present.');
 
   const night = SOURCES.nightTexture;
@@ -69,7 +74,14 @@ async function main() {
       console.warn('  ' + err.message);
     }
     if (await exists(raw)) await unlink(raw);
-    if (!ok) await download(night.fallbackUrl, nightFile);
+    if (!ok) {
+      try {
+        await download(night.gibsUrl, nightFile);
+      } catch (err) {
+        console.warn('  ' + err.message + ' — trying the small version');
+        await download(night.fallbackUrl, nightFile);
+      }
+    }
   } else console.log('Night texture already present.');
 }
 

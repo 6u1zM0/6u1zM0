@@ -12,6 +12,7 @@ import { createRings } from './layers/rings.js';
 import { createPrecipitation } from './layers/precip.js';
 import { createHud } from './hud.js';
 import { pollJson } from './data/poll.js';
+import { windInfo } from './wind/field.js';
 import './style.css';
 
 // Never show an error on screen: log only.
@@ -21,7 +22,6 @@ window.addEventListener('unhandledrejection', (e) => console.warn('[rejection]',
 // ── overlay text (from config)
 document.getElementById('title').textContent = TITLE;
 document.getElementById('credits').textContent = CREDIT_LINE;
-const clockEl = document.getElementById('clock');
 const fadeEl = document.getElementById('fade');
 
 // ── renderer / scene / camera
@@ -150,6 +150,7 @@ pollJson(SOURCES.naturalEvents.publicPath, PAGE_POLL_SECONDS.naturalEvents, (d) 
   markers.setEvents(list);
   hud.setEvents(list);
 });
+pollJson(SOURCES.precipitation.metaPath, PAGE_POLL_SECONDS.precipitation, (d) => hud.setPrecipTime(d.time));
 pollJson(SOURCES.alerts.publicPath, PAGE_POLL_SECONDS.alerts, (d) => hud.setAlerts(d));
 pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
   const list = Array.isArray(d.viewers) ? d.viewers : [];
@@ -160,15 +161,18 @@ pollJson(SOURCES.viewers.publicPath, PAGE_POLL_SECONDS.viewers, (d) => {
 // ── clock (once per second, no per-frame DOM work)
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
 let lastSecond = -1;
+let shownWindRun = null;
 function updateClock(ms) {
   const s = Math.floor(ms / 1000);
   if (s === lastSecond) return;
   lastSecond = s;
-  const d = new Date(ms);
-  clockEl.textContent = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}  ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} UTC`;
   updateSun(ms);
-  hud.tick(ms);
+  hud.tick(ms, sunDirUniform.value);
   hud.setIss(sats.issPosition(ms), sunDirUniform.value);
+  if (windInfo.refTime !== shownWindRun) {
+    shownWindRun = windInfo.refTime;
+    hud.setWindRun(shownWindRun);
+  }
   events.check(sunDirUniform.value, sats.issPosition(ms));
 }
 

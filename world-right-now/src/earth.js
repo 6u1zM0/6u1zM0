@@ -131,7 +131,7 @@ export function createEarth(renderer) {
     nightMap: { value: fallbackTexture('#000000', '#020306') },
     sunDir: { value: new THREE.Vector3(1, 0, 0) },
     sunDirView: { value: new THREE.Vector3(1, 0, 0) },
-    lightsGain: { value: 1.6 },
+    lightsGain: { value: 1.35 },
   };
 
   const geo = new THREE.SphereGeometry(1, 160, 96);

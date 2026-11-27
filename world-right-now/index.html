@@ -7,24 +7,38 @@
   </head>
   <body>
     <canvas id="scene"></canvas>
-    <div id="hud-left" class="panel">
-      <div id="title"></div>
-      <div id="clock"></div>
-      <div id="clocks" class="block"></div>
+    <svg id="ring" viewBox="-500 -500 1000 1000" aria-hidden="true"></svg>
+
+    <div class="col" id="col-left">
+      <header class="brand">
+        <div id="title"></div>
+        <div class="live"><span class="pulse"></span>LIVE</div>
+      </header>
+      <div class="utc">
+        <div id="utc-time" class="mono"></div>
+        <div id="utc-date"></div>
+      </div>
+      <section class="panel" id="clocks"></section>
     </div>
-    <div id="hud-right" class="panel">
-      <div id="quakes" class="block"></div>
-      <div id="events" class="block"></div>
+
+    <div class="col" id="col-right">
+      <section class="panel" id="quakes"></section>
+      <section class="panel" id="events"></section>
     </div>
-    <div id="hud-bottom-left" class="panel">
-      <div id="alerts" class="block"></div>
+
+    <div class="col" id="col-bottom-left">
+      <section class="panel" id="alerts"></section>
     </div>
-    <div id="hud-bottom-right" class="panel">
-      <div id="iss" class="block"></div>
-      <div id="space" class="block"></div>
-      <div id="viewers" class="block"></div>
+
+    <div class="col" id="col-bottom-right">
+      <section class="panel" id="iss"></section>
+      <section class="panel" id="status"></section>
     </div>
-    <div id="credits"></div>
+
+    <footer id="footer">
+      <div id="legend"></div>
+      <div id="credits"></div>
+    </footer>
     <div id="fade" class="on"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

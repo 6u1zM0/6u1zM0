@@ -17,6 +17,8 @@ export const SOURCES = {
   dayTexture: {
     // NASA Blue Marble Next Generation, December, 5400×2700
     url: 'https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74092/world.200412.3x5400x2700.jpg',
+    // same imagery served by NASA GIBS, used if the image server is unreachable
+    gibsUrl: 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=8192&HEIGHT=4096&FORMAT=image/jpeg&LAYERS=BlueMarble_NextGeneration',
     localFile: 'public/textures/earth_day.jpg',
     publicPath: 'textures/earth_day.jpg',
     credit: 'NASA Blue Marble',
@@ -25,14 +27,16 @@ export const SOURCES = {
     // NASA Black Marble 2016, 3 km (13500×6750) — the fetch script downsizes it
     url: 'https://eoimages.gsfc.nasa.gov/images/imagerecords/144000/144898/BlackMarble_2016_3km.jpg',
     fallbackUrl: 'https://eoimages.gsfc.nasa.gov/images/imagerecords/144000/144898/BlackMarble_2016_01deg.jpg',
+    gibsUrl: 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=8192&HEIGHT=4096&FORMAT=image/jpeg&LAYERS=VIIRS_Black_Marble',
     localFile: 'public/textures/earth_night.jpg',
     publicPath: 'textures/earth_night.jpg',
     maxWidth: 8192,
     credit: 'NASA Black Marble',
   },
   wind: {
-    // Real data comes later (ECMWF open data, 10 m u/v). Until this file exists
-    // the page uses the synthetic field in src/wind/field.js.
+    // ECMWF open data, 10 m u/v, via scripts/fetch_wind.py. Until this file
+    // exists the page uses the synthetic field in src/wind/field.js.
+    localFile: 'public/data/wind.json',
     publicPath: 'data/wind.json',
     pageReloadHours: 1,
     credit: 'Wind: ECMWF open data (CC BY 4.0)',
@@ -56,13 +60,17 @@ export const SOURCES = {
     credit: 'Natural events: NASA EONET',
   },
   precipitation: {
-    // NASA GPM IMERG precipitation rate (latest half-hour), via NASA GIBS WMS
+    // NASA GPM IMERG half-hourly precipitation rate via NASA GIBS WMS.
+    // Near-real-time satellite product: typically 5-8 h behind now. The
+    // refresher walks back in 30-min steps to the newest available image.
     url:
       'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0' +
-      '&LAYERS=IMERG_Precipitation_Rate&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024' +
+      '&LAYERS=IMERG_Precipitation_Rate_30min&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024' +
       '&FORMAT=image/png&TRANSPARENT=TRUE',
     localFile: 'public/data/precip.png',
+    metaFile: 'public/data/precip.json',
     publicPath: 'data/precip.png',
+    metaPath: 'data/precip.json',
     refreshMinutes: 30,
     credit: 'Precipitation: NASA GPM IMERG (GIBS)',
   },
@@ -115,17 +123,17 @@ export const DISCLAIMER = 'Not an official warning service: follow your local au
 
 // World clocks shown in the corner (IANA time zones)
 export const CLOCKS = [
-  ['LOS ANGELES', 'America/Los_Angeles'],
-  ['NEW YORK', 'America/New_York'],
-  ['SÃO PAULO', 'America/Sao_Paulo'],
-  ['LONDON', 'Europe/London'],
-  ['PARIS', 'Europe/Paris'],
-  ['NAIROBI', 'Africa/Nairobi'],
-  ['DUBAI', 'Asia/Dubai'],
-  ['MUMBAI', 'Asia/Kolkata'],
-  ['SHANGHAI', 'Asia/Shanghai'],
-  ['TOKYO', 'Asia/Tokyo'],
-  ['SYDNEY', 'Australia/Sydney'],
+  // [label, IANA time zone, lat, lon] — lat/lon drive the day/night marker
+  ['LOS ANGELES', 'America/Los_Angeles', 34.05, -118.24],
+  ['NEW YORK', 'America/New_York', 40.71, -74.01],
+  ['SÃO PAULO', 'America/Sao_Paulo', -23.55, -46.63],
+  ['LONDON', 'Europe/London', 51.51, -0.13],
+  ['PARIS', 'Europe/Paris', 48.86, 2.35],
+  ['DUBAI', 'Asia/Dubai', 25.2, 55.27],
+  ['MUMBAI', 'Asia/Kolkata', 19.08, 72.88],
+  ['SHANGHAI', 'Asia/Shanghai', 31.23, 121.47],
+  ['TOKYO', 'Asia/Tokyo', 35.68, 139.69],
+  ['SYDNEY', 'Australia/Sydney', -33.87, 151.21],
 ];
 
 export const VIEWERS = {
@@ -137,7 +145,7 @@ export const VIEWERS = {
   pollSeconds: 60,               // YouTube API quota: keep >= 45 s
 };
 
-export const TITLE = 'THE WORLD RIGHT NOW · LIVE';
+export const TITLE = 'THE WORLD RIGHT NOW';
 
 export const SCENE = {
   rotationPeriodSeconds: 240,   // one full turn of the globe every 4 minutes
@@ -150,7 +158,7 @@ export const SCENE = {
 };
 
 export const SATELLITES = {
-  maxCount: 15000,
+  maxCount: 20000,
   updateIntervalSeconds: 2,      // worker re-propagates this often; GPU extrapolates in between
   pointSize: 1.9,                // px at 1080p
   stationPointSize: 6.0,         // Tiangong

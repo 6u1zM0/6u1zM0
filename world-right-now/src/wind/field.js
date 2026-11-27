@@ -17,6 +17,8 @@
 
 const DEG = Math.PI / 180;
 let grid = null;
+/** What the wind layer is currently showing (read by the HUD legend). */
+export const windInfo = { refTime: null };
 
 export function setWindGrid(g) {
   if (!g || !g.nx || !g.ny || !g.u || !g.v) return false;
@@ -33,6 +35,7 @@ export function setWindGrid(g) {
     u: Float32Array.from(g.u, (x) => x * scale),
     v: Float32Array.from(g.v, (x) => x * scale),
   };
+  windInfo.refTime = g.refTime || null;
   return true;
 }
 

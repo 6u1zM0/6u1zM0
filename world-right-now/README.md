@@ -2,50 +2,57 @@
 
 An ambient 24/7 globe for a YouTube live stream. A slowly turning Earth shows the real day/night line for the current UTC time, with city lights coming on at dusk. Thousands of satellites are propagated live from CelesTrak orbits, soft wind lines drift across the surface, and a quiet generative music layer plays on top of Ludo's own tracks.
 
-Live layers on the globe and in the corner panels:
+Everything on screen is real, live data:
 
-| Layer | Source | Refresh |
-|---|---|---|
-| Precipitation (rain and snow veil) | NASA GPM IMERG via GIBS | 30 min |
-| Earthquakes (dots, plus expanding rings for the last 6 h, a burst and a low note when a new one arrives) | USGS, M2.5+ past day | 5 min |
-| Natural events (wildfires, storms, volcanoes, ice…) | NASA EONET | 1 h |
-| Official alerts, word for word with source, plus the permanent disclaimer | GDACS Orange/Red, NOAA SWPC | 15 min |
-| Space weather (planetary Kp) | NOAA SWPC | 15 min |
-| Viewer lights from chat `!here <city>` | YouTube live chat + GeoNames | 1 min |
-| World clocks (11 cities, set in `CLOCKS`) | the computer's clock | — |
+| Layer | Source | Refresh | How fresh it is |
+|---|---|---|---|
+| Earth by day / city lights by night | NASA Blue Marble NG / Black Marble (8192×4096, in the repo) | — | — |
+| ~17,000 satellites, ISS with label and path | CelesTrak (OMM), propagated live with satellite.js | 4 h | positions are live |
+| Rain and snow veil | NASA GPM IMERG half-hourly, via GIBS | 30 min | 5–8 h behind (newest global satellite estimate; time shown on screen) |
+| Surface wind lines | ECMWF open data, 10 m wind | hourly check, new run every 6 h | latest model run (time shown on screen) |
+| Earthquakes: dots, rings for the last 6 h, a burst and low note for new ones | USGS, M2.5+ past day | 5 min | minutes |
+| Natural events (wildfires, storms, volcanoes, ice…) | NASA EONET | 1 h | hours |
+| Official alerts, word for word with source, plus the permanent disclaimer | GDACS Orange/Red, NOAA SWPC | 15 min | minutes |
+| Space weather (planetary Kp) | NOAA SWPC | 15 min | 3-hour index |
+| Viewer lights from chat `!here <city>` | YouTube live chat + GeoNames | 1 min | live |
+| World clocks with day/night marker | the computer's clock | — | live |
 
-The page has no buttons and no UI. It is built for a 1920×1080 OBS Browser Source.
+The page has no buttons and no UI. It is built for a 24/7 stream left on a TV or monitor: all text is sized relative to the screen height (body text about 19 px at 1080p), and fonts (Space Grotesk, JetBrains Mono) are bundled locally.
 
 ## Quick start (on the Mac)
+
+One-time setup:
 
 ```bash
 cd world-right-now
 npm install
-npm run fetch:all      # NASA textures + every live feed (one-time, ~1 min)
-npm run dev            # http://localhost:5173
+npm run setup:wind     # Python tools for decoding ECMWF wind (uses the Mac's python3)
+npm run fetch:all      # every live feed (~1 min); the NASA textures are already in the repo
+npm run check:data     # shows each layer with ✔/✘ and how fresh it is
 ```
 
-For long unattended runs, use the production build:
+Run it:
 
 ```bash
 npm run build
 npm run preview        # http://localhost:4173
 ```
 
-While `dev` or `preview` runs, it keeps every data file in `public/data/` fresh. Each feed has its own interval, and CelesTrak is never fetched more than once every 4 h. A failed fetch keeps the last good file and retries later. The page only reads these local files. To refresh by hand: `npm run fetch:data` (or `--force`).
+While `preview` (or `npm run dev`) runs, it keeps every data file in `public/data/` fresh. Each feed has its own interval, and CelesTrak is never fetched more than once every 4 h. A failed fetch keeps the last good file and retries later. The page only reads these local files and never shows an error. To refresh by hand: `npm run fetch:data` (add `--force` to refresh everything now).
+
+If `npm run setup:wind` fails (no Python), everything else still works and the wind falls back to a synthetic field. `check:data` will say so.
 
 **Audio:** in OBS the generative layer starts by itself. In a normal browser, press **S** once.
 
-### What the fetch scripts do
+### Data scripts
 
-| Script | Writes | Notes |
-|---|---|---|
-| `npm run fetch:textures` | `public/textures/earth_day.jpg`, `earth_night.jpg` | Blue Marble NG (5400×2700) and Black Marble 2016. The night image is resized to 8192 px wide with ImageMagick or macOS `sips`. If neither is available, the smaller 0.1° version is used. Run once. `--force` re-downloads. |
-| `npm run fetch:satellites` | `public/data/satellites.json` | CelesTrak `GROUP=active`, **OMM JSON** (not TLE), trimmed to the fields satellite.js needs. Skips the download if the cache is younger than `minFetchIntervalHours` (4 h). On failure it keeps the last good file. |
-
-`npm run fetch:data` runs `scripts/refresh-data.mjs`, which refreshes satellites, quakes, events, precipitation, alerts and viewers (one module each in `scripts/sources/`).
-
-Commit the two textures once they're downloaded (about 10 MB) so that hosting (Cloudflare Pages) needs no fetch step. Committing `satellites.json` is optional.
+| Script | What it does |
+|---|---|
+| `npm run fetch:data` | `scripts/refresh-data.mjs`: refreshes satellites, quakes, events, precipitation, alerts, viewers and wind (one module each in `scripts/sources/`) |
+| `npm run fetch:textures` | Re-downloads the NASA textures (only needed if you delete them). Tries NASA's image server first, then NASA GIBS |
+| `npm run check:data` | Status of every layer |
+| `npm run setup:wind` | Creates `.venv` with `eccodes` + `numpy` for `scripts/fetch_wind.py` |
+| `npm run viewer -- "Tokyo"` | Lights a city by hand |
 
 ## How it works
 
@@ -71,7 +78,9 @@ scripts/
 - **Sun and terminator:** the sub-solar point is computed from the real UTC time. The Earth shader blends Blue Marble and Black Marble with a soft twilight band. Lights fade in when the sun is about 2° to 12° below the horizon.
 - **Rotation:** one turn every 4 minutes (`SCENE.rotationPeriodSeconds`). The angle comes from the wall clock, so a reload continues where it left off. The spin is for display only. Geography, sun and satellites stay correct relative to each other.
 - **Satellites:** the worker propagates every object at two instants (now and now + 4 s) every 2 s. The vertex shader extrapolates linearly in between, which is accurate to well under a pixel. Satellites in Earth's shadow are dimmed. The ISS is drawn as a bright point with a halo and ring and an "ISS" label. A thin fading line shows its path for the next ~95 minutes, and a panel line gives its position, altitude and whether it is in sunlight. Size, label and path length are set in `SATELLITES` in the config. Tiangong is drawn slightly larger and warmer. With about 12k objects, a tick costs about 70 ms of worker time every 2 s, and the main thread does almost nothing.
-- **Wind:** 7,000 particles advect through `sampleWind()`. Their movement is drawn as 1 px segments into a 2048×1024 equirectangular texture that fades a little every frame, all on the GPU. A sphere just above the surface displays it. Until `public/data/wind.json` exists, the field is synthetic: trade winds, westerlies and polar easterlies, plus slowly drifting vortices. The real-data grid format is documented at the top of `src/wind/field.js`, and the loader is already wired in.
+- **Wind:** `scripts/fetch_wind.py` finds the newest ECMWF open-data run and downloads only the 10 m u/v fields (~1.5 MB, using the run's byte-range index). It decodes them with eccodes and writes a 1° grid to `public/data/wind.json`. 7,000 particles advect through `sampleWind()`. Their movement is drawn as 1 px segments into a 2048×1024 equirectangular texture that fades a little every frame, all on the GPU. Without the wind file, a synthetic field is used instead.
+- **Rain:** the refresher asks GIBS for the newest half-hourly IMERG image, walking back 30 minutes at a time. The shader turns the radar-style palette into pale blue (rain) and white (snow), and the legend shows the image time.
+- **Panels:** `src/hud.js`. The DOM is updated once a second (UTC clock, ISS line), once a minute (world clocks, relative times), or when a data file changes. Never per frame.
 
 ## Viewer lights (`!here <city>`)
 
@@ -87,7 +96,7 @@ scripts/
 ## Reliability (days unattended)
 
 - All geometries, buffers and synths are created once. Per frame, only uniforms and pre-allocated arrays are updated. Satellite buffers are shuttled to and from the worker as transferables, so no per-tick arrays are allocated.
-- Soak test with every layer on (headless Chromium, ~12k satellites, live feeds, audio on): the JS heap stayed flat at 11.9 MB over the test, and WebGL geometry and texture counts stayed constant. The panels are re-rendered only when data changes or once a minute, never per frame.
+- Soak test with every layer on and all real data (headless Chromium, 16,935 CelesTrak satellites, live feeds, audio on): the JS heap stayed flat at 13.4 MB over 2.5 min, and WebGL geometry and texture counts stayed constant. Propagating all satellites costs about 67 ms of worker time every 2 s. The panels are re-rendered only when data changes or once a minute, never per frame.
 - Failed fetches (textures, orbits, wind) keep the last good data and retry later. Errors go to the console only, never to the screen.
 - Safety nets: a full page reload every 6 h (plus 0–10 min jitter) behind a 2.5 s fade to black, and an automatic reload if the WebGL context is lost.
 - Audio: the context is resumed automatically if the OS suspends it. A compressor and limiter sit before the master volume. In testing, with every event sound firing at once, the output peaked about 30 dB below full scale at the previous master setting (‑14 dB). The default is now ‑10 dB.

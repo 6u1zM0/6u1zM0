@@ -1,12 +1,7 @@
 # Next steps
 
-## 1. Real wind (ECMWF open data)
-- A small Python script (`scripts/fetch_wind.py`) that downloads the latest ECMWF open-data run every 6 h. Use the `ecmwf-opendata` package, parameters `10u` and `10v`, step 0.
-- Regrid to 1° (360×181), round to 0.1 m/s and store as scaled ints (`"scale": 0.1`) to keep the JSON small. Write `public/data/wind.json` in the format documented at the top of `src/wind/field.js`.
-- The page already reads that file every hour and switches from the synthetic field automatically. No page change is needed.
-- Run it with GitHub Actions every 6 h (cron `20 */6 * * *`), committing the JSON. Cloudflare Pages then redeploys, and the stream picks it up at its next reload.
-
-## Done in v0.2
+## Done
+- Real wind (ECMWF open data via `scripts/fetch_wind.py`), real half-hourly precipitation, real NASA textures in the repo, TV-readable HUD redesign.
 - Earthquakes (USGS), natural events (NASA EONET), precipitation (NASA IMERG), official alerts (GDACS + NOAA SWPC, word for word, with the disclaimer), Kp index, world clocks, and viewer lights from `!here <city>`.
 
 ## 2. Viewer chat: go live

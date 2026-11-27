@@ -14,8 +14,9 @@ import { events } from './sources/events.mjs';
 import { precip } from './sources/precip.mjs';
 import { alerts } from './sources/alerts.mjs';
 import { viewers } from './sources/viewers.mjs';
+import { wind } from './sources/wind.mjs';
 
-export const ALL_SOURCES = [satellites, quakes, events, precip, alerts, viewers];
+export const ALL_SOURCES = [satellites, quakes, events, precip, alerts, viewers, wind];
 const lastFailure = new Map();
 let running = false;
 
