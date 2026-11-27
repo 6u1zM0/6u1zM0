@@ -19,25 +19,47 @@ const frag = /* glsl */ `
   uniform vec3 sunDir;
   uniform float opacity;
   uniform vec2 texel;
+  uniform float time;
   varying vec2 vUv;
   varying vec3 vObjN;
   vec4 tap(vec2 o) { return texture2D(map, vUv + o * texel); }
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+  }
   void main() {
     // small blur to soften the 0.1° pixel edges
     vec4 c = tap(vec2(0.0)) * 0.36 + (tap(vec2(1.5, 0.0)) + tap(vec2(-1.5, 0.0)) + tap(vec2(0.0, 1.5)) + tap(vec2(0.0, -1.5))) * 0.16;
-    if (c.a < 0.01) discard;
+    if (c.a < 0.02) discard;
     vec3 rgb = c.rgb / max(c.a, 0.001);
+
+    // Decode the GIBS palette: rain = green -> yellow -> red, snow = cyan -> blue
     float snow = step(max(rgb.r, rgb.g) * 0.85, rgb.b) * step(0.45, rgb.b);
-    float rainI = clamp(rgb.r * (1.0 - 0.5 * rgb.g), 0.0, 1.0);
+    float rainI = clamp(rgb.r * (1.0 - 0.5 * rgb.g) * 1.15, 0.0, 1.0);
     float snowI = clamp(1.0 - rgb.g * 0.7, 0.0, 1.0);
-    float inten = mix(rainI, snowI, snow);
-    vec3 rainC = mix(vec3(0.42, 0.62, 0.95), vec3(0.85, 0.92, 1.0), rainI);
-    vec3 snowC = vec3(0.92, 0.96, 1.0);
+
+    // Rain: teal (light) -> blue (moderate) -> violet (heavy)
+    vec3 light = vec3(0.18, 0.86, 0.92);
+    vec3 mid = vec3(0.24, 0.52, 1.00);
+    vec3 heavy = vec3(0.82, 0.36, 1.00);
+    vec3 rainC = rainI < 0.5 ? mix(light, mid, rainI * 2.0) : mix(mid, heavy, rainI * 2.0 - 1.0);
+    vec3 snowC = vec3(0.96, 0.98, 1.0);
     vec3 col = mix(rainC, snowC, snow);
+
+    // Slow, large-scale shimmer drifting through the precipitation. Kept low
+    // frequency on purpose: fine animated noise compresses badly on streams.
+    vec2 p = vUv * vec2(360.0, 180.0);
+    float sh = vnoise(p * 0.9 + vec2(time * 0.05, -time * 0.18));
+    float sh2 = vnoise(p * 2.1 + vec2(-time * 0.07, -time * 0.32));
+    float shimmer = 0.78 + 0.32 * (sh * 0.6 + sh2 * 0.4);
+
     float s = dot(normalize(vObjN), sunDir);
-    float light = 0.35 + 0.65 * smoothstep(-0.2, 0.25, s);
-    float a = c.a * (0.22 + 0.5 * inten) * opacity;
-    gl_FragColor = vec4(col * light, a);
+    float lightAmt = 0.55 + 0.45 * smoothstep(-0.2, 0.25, s);
+    float inten = mix(rainI, snowI, snow);
+    float a = c.a * (0.45 + 0.45 * inten) * opacity * shimmer;
+    gl_FragColor = vec4(col * lightAmt * (1.0 + 0.25 * inten), a);
   }
 `;
 
@@ -45,8 +67,9 @@ export function createPrecipitation(sunDirUniform) {
   const uniforms = {
     map: { value: null },
     sunDir: sunDirUniform,
-    opacity: { value: 0.85 },
+    opacity: { value: 0.9 },
     texel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
+    time: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -80,5 +103,10 @@ export function createPrecipitation(sunDirUniform) {
   }
   load();
   setInterval(load, PAGE_POLL_SECONDS.precipitation * 1000);
-  return { mesh };
+  return {
+    mesh,
+    update(tSec) {
+      uniforms.time.value = tSec;
+    },
+  };
 }

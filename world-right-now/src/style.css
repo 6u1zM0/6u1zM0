@@ -168,7 +168,9 @@ body {
 #footer { position: fixed; left: 2.4rem; right: 2.4rem; bottom: 1.1rem; text-align: center; pointer-events: none; }
 #legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.2rem 1.4rem; font-size: 0.78rem; color: var(--ink-2); margin-bottom: 0.45rem; }
 #legend span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
-#legend .sw { width: 1rem; height: 0.18rem; border-radius: 0.1rem; }
+#legend .sw { width: 1rem; height: 0.3rem; border-radius: 0.15rem; }
+#legend .sw.wind { width: 1.4rem; height: 0.14rem; background: repeating-linear-gradient(90deg, #e8f0ff 0 0.35rem, transparent 0.35rem 0.55rem); }
+#legend .sw.rain { width: 2.6rem; background: linear-gradient(90deg, #2edbeb, #3d85ff, #d15cff); }
 #credits { font-size: 0.62rem; letter-spacing: 0.05em; color: var(--ink-3); line-height: 1.5; }
 
 #fade { position: fixed; inset: 0; background: var(--bg); opacity: 0; transition: opacity 2.5s ease; pointer-events: none; }

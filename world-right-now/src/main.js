@@ -220,6 +220,7 @@ function frame() {
   issLabel.update(sats.issPosition(ms));
   wind.update(dt, tSec);
   markers.update(nowPerf / 1000);
+  precip.update(pageSec());
   rings.update(pageSec());
   renderer.render(scene, camera);
 }

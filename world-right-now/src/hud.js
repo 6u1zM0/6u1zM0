@@ -179,8 +179,10 @@ export function createHud() {
       return isNaN(d) ? '' : `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`;
     };
     els.legend.innerHTML =
-      `<span><i class="sw" style="background:#9cc4ff"></i>Rain &amp; snow${precipTime ? ' · satellite estimate ' + t(precipTime) : ''}</span>` +
-      `<span><i class="sw" style="background:#e8f0ff"></i>Surface wind${windRun ? ' · ECMWF ' + t(windRun) + ' run' : ''}</span>` +
+      `<span><i class="sw rain"></i>Rain light → heavy</span>` +
+      `<span><i class="sw" style="background:#f4f8ff;box-shadow:0 0 0.3rem #fff"></i>Snow</span>` +
+      (precipTime ? `<span class="faint">(rain &amp; snow as of ${t(precipTime)})</span>` : '') +
+      `<span><i class="sw wind"></i>Surface wind${windRun ? ' · ECMWF ' + t(windRun) + ' run' : ''}</span>` +
       `<span><i class="dot" style="background:#ffd98f"></i>ISS &amp; viewers</span>` +
       `<span><i class="dot" style="background:#ff8a7a"></i>Earthquakes</span>` +
       `<span><i class="dot" style="background:#ff8c38"></i>Wildfires &amp; events</span>` +
