@@ -41,7 +41,15 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(SCENE.cameraFov, window.innerWidth / window.innerHeight, 0.1, 200);
 // shift the view window down so the globe sits a little above centre (matches #ring in CSS)
-if (SCENE.globeOffsetY) camera.setViewOffset(1920, 1080, 0, SCENE.globeOffsetY, 1920, 1080);
+// (setViewOffset also sets the aspect ratio, so always pass the real size)
+function applyViewOffset() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  if (SCENE.globeOffsetY) camera.setViewOffset(w, h, 0, (SCENE.globeOffsetY * h) / 1080, w, h);
+  camera.updateProjectionMatrix();
+}
+applyViewOffset();
 // (camera position/tilt is owned by the camera director, created below)
 
 // ── Earth frame: everything geographic lives in this group, which spins
@@ -223,8 +231,7 @@ function updateClock(ms) {
 // ── resize
 function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  applyViewOffset();
 }
 window.addEventListener('resize', onResize);
 
