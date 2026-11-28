@@ -101,11 +101,6 @@ export function createHud() {
   function rotatePages(now) {
     const sec = now / 1000;
     for (const c of columns) {
-      // the left column stays on the alerts page while an official alert is active
-      if (c === columns[0] && alerts.items.length) {
-        showPage(c, 0);
-        continue;
-      }
       showPage(c, Math.floor((sec + c.offset) / PANELS.rotateSeconds) % c.pages.length);
     }
   }

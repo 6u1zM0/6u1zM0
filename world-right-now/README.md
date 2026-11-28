@@ -123,7 +123,7 @@ Everything a viewer reads is meant to be understood without background knowledge
 | Hourly summary | top of every hour: births, deaths, earthquakes, launches, ISS distance | — | gentle swell |
 | A closer look | every 18–24 min: the day's biggest quake, a storm, a volcano, a launch site, or following the ISS | slow zoom and tilt, ~50 s | — |
 
-During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s: the left column cycles alerts & world numbers → viewers & sky → world clocks (it stays on the alerts page while an alert is active), the right column earthquakes & events → satellites & next launch → weather & climate, and the disclaimer is a permanent line in the footer.
+During a closer look the ring, Sun and Moon fade out and come back afterwards. The side panels take turns every 45 s: the left column cycles alerts & world numbers → viewers & sky → world clocks, the right column earthquakes & events → satellites & next launch → weather & climate, and the disclaimer is a permanent line in the footer.
 
 **Preview any moment** from the browser console: `__twrn.director.preview('quake')` (also `'alert'`, `'launch'`, `'iss'`, `'aurora'`, `'sunrise'`, `'hourly'`, `'look'`).
 
